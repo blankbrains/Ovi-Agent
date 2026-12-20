@@ -1974,12 +1974,12 @@ def build_beginner_rpc() -> str:
 
 def build_beginner_tests() -> str:
     W, H = 1520, 700
-    b: list[str] = header(W, "测试地图 · 93 个 pytest 用例都在测什么")
+    b: list[str] = header(W, "测试地图 · 94 个 pytest 用例都在测什么")
 
     ya = 56
     rows_a = rows(ya + TOP, 4, 42, 8)
     ha = block_h(4, 42, 8)
-    b.append(container(28, ya, 760, ha, "A", "核心不变量测试（test_runtime_services 29 个 + test_application 22 个）", "blue",
+    b.append(container(28, ya, 760, ha, "A", "核心不变量测试（test_runtime_services 29 个）", "blue",
                        subtitle="预算 / 压缩 / 审批 / 沙箱 / 记忆 / Wiki / 任务"))
     core = [
         ("预算三级", "预算三级：warning → finalizing → hard"),
@@ -2005,7 +2005,7 @@ def build_beginner_tests() -> str:
     b.append(arrow_down(760, ya + ha, yb))
     rows_b = rows(yb + TOP, 4, 42, 8)
     hb = block_h(4, 42, 8)
-    b.append(container(28, yb, 760, hb, "C", "Skill / RSI 与基础（test_skill_rsi 10 + test_skill_p0 3）", "purple",
+    b.append(container(28, yb, 760, hb, "C", "Skill / RSI 与基础（test_skill_rsi 15 + test_skill_p0 4）", "purple",
                        subtitle="统计检验、指纹、单点编辑、发布门槛"))
     sk = [
         ("分析统计", "bootstrap CI、符号检验、Shapley 归因、诊断"),
@@ -2016,19 +2016,19 @@ def build_beginner_tests() -> str:
     for i, (t, s) in enumerate(sk):
         b.append(card(48, rows_b[i], 720, 42, t, s, "purple", 13.2, 10.6))
 
-    b.append(container(816, yb, 656, hb, "D", "其他（test_server 3 + test_model_usage 2 + test_benchmark 11 + test_mcp 1）", "amber",
-                       subtitle="启动、静态资源、Origin 校验、schema 与备份"))
+    b.append(container(816, yb, 656, hb, "D", "其他（6 个测试文件 · 共 23 个用例）", "amber",
+                       subtitle="基准评测、SSRF、静态资源、用量、Skill 学习、MCP"))
     web = [
-        ("test_server 3", "内置前端可访问 + Origin 校验 + 生命周期"),
-        ("test_model_usage 2", "缓存字段解析 / Anthropic 缓存计入 input"),
         ("test_benchmark 11", "SWE-bench / FeatureBench 批量推理与容器"),
-        ("test_mcp_integration 1", "MCP stdio 集成（真实子进程）"),
+        ("test_network_tools 4 + test_mcp 1", "SSRF 校验 / 重定向复检 + MCP stdio 子进程"),
+        ("test_server 3 + test_skill_auto 2", "静态资源 / Origin 校验 + 重复成功轨迹→Skill 候选"),
+        ("test_model_usage 2", "缓存字段解析 / Anthropic 缓存计入 input"),
     ]
     for i, (t, s) in enumerate(web):
         b.append(card(836, rows_b[i], 616, 42, t, s, "amber", 13.2, 10.6))
 
     ny = yb + hb + 30
-    b.append(note_line(760, ny, "运行：cd backend && python -m pytest（93 passed / 1 skipped）；每修一个 bug 都先补一个会失败的测试，再修到通过",
+    b.append(note_line(760, ny, "运行：cd backend && python -m pytest（94 个用例：93 passed / 1 skipped）；每修一个 bug 都先补一个会失败的测试，再修到通过",
                        colour="#64748B", size=12.5))
     return svg_doc(W, H, b)
 

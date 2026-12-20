@@ -111,7 +111,7 @@
 - [十六、代码阅读顺序](#十六代码阅读顺序)
   - [1. 推荐阅读路线](#1-推荐阅读路线)
   - [2. 目录职责](#2-目录职责)
-  - [3. 测试地图：93 个用例都在测什么](#3-测试地图93-个用例都在测什么)
+  - [3. 测试地图：94 个用例都在测什么](#3-测试地图93-个用例都在测什么)
 - [十七、项目面经](#十七项目面经)
 - [附录：架构图索引](#附录架构图索引)
 
@@ -185,7 +185,7 @@
 | 子进程 | asyncio.subprocess | MCP/沙箱/电脑操作统一入口，超时强杀，环境变量白名单 |
 | 密钥 | macOS Keychain / Windows DPAPI | 凭据不落库；无系统密钥链时持久规则仅允许 `once` |
 | 默认数据目录 | `backend/.ovi-agent`（DB `ovi-agent.db`） | 可用 `OVI_AGENT_DATA_DIR` / `OVI_AGENT_WORKSPACE_DIR` 覆盖 |
-| 测试 | pytest + pytest-asyncio + ruff（93 用例） | 行为不变量逐条断言，见第十六章第 3 节 |
+| 测试 | pytest + pytest-asyncio + ruff（94 用例） | 行为不变量逐条断言，见第十六章第 3 节 |
 | 镜像 | 三阶段构建：`node:20` 前端 → `python:3.12-slim-bookworm` 运行 | 运行镜像含 git，非 root 用户 10001 |
 
 ### 1.6 简历写法
@@ -199,7 +199,7 @@
   - 设计分层上下文预算与压缩策略（工具结果截断、滚动摘要、预算计算与 Trace 指标）；实现长期记忆（SQLite FTS5 + 向量 RRF 融合 + Markdown 持久化）、核心记忆、项目 Wiki 与 Task Spec 的候选-审核-版本化治理。
   - 实现人类门控的 Skill 自进化（RSI）：成功轨迹提炼候选 → 审核 → 开发/回归/留出三阶段评测 → 统计检验与消融归因 → 发布/回滚；提供 fixture/runtime/docker 三种受控执行环境。
   - 实现权限审批模型（作用域 + HMAC 参数绑定）、macOS Seatbelt 沙箱与进程环境白名单、SSRF 防护、密钥 Keychain/DPAPI 存储；通过 Docker 容器化支持 SWE-bench/FeatureBench 基准评测。
-- **成果**：后端 93 个用例（89 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 一键部署与真实基准评测。
+- **成果**：后端 94 个用例（93 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 一键部署与真实基准评测。
 
 ## 二、前置知识（名词解释）
 
@@ -252,7 +252,7 @@
 
 1. **契约先行**：先冻结对外契约——70 个 RPC 方法（名称/参数/返回 JSON 结构）、4 个 HTTP/WS 端点、SQLite schema v6（21 张表 + FTS5 + 触发器）、`OVI_AGENT_*` 环境变量、行为不变量（预算三级、压缩闸门、审批 HMAC、沙箱、检查点恢复、自动化幂等、候选审核、RSI 门槛）。
 2. **清晰分层**：`database.py`（持久化）→ 各服务模块（策略与服务）→ `agent.py`（模型与工具边界）→ `skill_*.py`（自进化）→ `application.py`（编排与 70 个 RPC）→ `server.py`（传输）。
-3. **行为测试**：`backend/tests/` 的 10 个测试文件覆盖不变量，pytest 收集 93 个用例（89 passed / 1 skipped）。
+3. **行为测试**：`backend/tests/` 的 10 个测试文件覆盖不变量，pytest 收集 94 个用例（93 passed / 1 skipped）。
 4. **可部署**：Docker Compose 一键启动；容器内数据目录 `/var/lib/ovi-agent/`，端口 `8765`。
 5. **模型接入可配置**：支持任一 OpenAI Chat Completions 兼容网关与 Anthropic Messages；主模型与反思/维护/摘要/技能学习四类辅助角色可分别指定 provider 与模型，凭据只存系统密钥链或环境变量。
 
@@ -342,7 +342,7 @@
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python -m pytest          # 93 个用例（89 passed / 1 skipped）
+.\.venv\Scripts\python -m pytest          # 94 个用例（93 passed / 1 skipped）
 ```
 
 **第 2 步：配模型**（环境变量或桌面端设置页，二选一；也可以在项目根目录 `.env` 里写）
@@ -469,10 +469,6 @@ backend/.ovi-agent/
 ```
 
 服务端还会主动推「通知」（没有 `id`）：`agent.event`（执行事件）、`approval.required`、`approval.resolved`、`artifact.created`。
-
-![压缩管线](diagrams/compression-pipeline.svg)
-
-*图：上下文压缩管线：预算推导链、四道闸门、阈值与不变量（`context.py` 逐条实现）*
 
 ---
 
@@ -640,9 +636,9 @@ Plan 模式下只暴露 `PLAN_ALLOWED_TOOLS` 白名单工具（读文件、列�
 - **持久规则需要 OS 保护签名密钥**（macOS Keychain / Windows DPAPI），否则只允许 `once`。
 - **审批异步等待**：`approval_waiters` future 挂起，前端选择允许/拒绝（及作用域），`_resolve_approval` 写规则、唤醒 Run；等待期间 Host 广播 `approval.required/resolved`，桌面端可弹独立置顶审批窗。
 
-![审批流](diagrams/approval-flow.svg)
+![审批流：触发、判定与生命周期](diagrams/approval-flow.svg)
 
-*图：审批门：作用域优先级、HMAC 参数绑定与单次使用*
+*图：审批与权限：哪些工具触发审批 → `permission_rules` 判定与异步等待（HMAC 绑定完整参数、作用域优先级）→ 审批生命周期（挂起、广播、写规则、唤醒）*
 
 ### 7. 工作区和子进程
 
@@ -676,7 +672,7 @@ MCP 子进程走同一沙箱校验；`McpManager` 维护每进程单一 in-fligh
 
 ![post_run 后处理：记忆反思、维护与 Skill 学习](diagrams/post-run.svg)
 
-*图：post_run 后处理：Run 完成后异步执行记忆反思、容量维护、Skill 学习与 RSI 触发*
+*图：post_run 后处理：触发时机、记忆反思与记忆维护、Skill 学习候选提炼、RSI after_run；辅助模型用量单独记录*
 
 ## 九、上下文治理与分层记忆
 
@@ -704,6 +700,12 @@ MCP 子进程走同一沙箱校验；`McpManager` 维护每进程单一 in-fligh
 
 ### 4. 历史太长压缩
 
+先看压缩管线的整体流程：预算阈值是怎么算出来的、四道闸门按什么顺序执行、哪些东西绝对不能被破坏。
+
+![压缩管线](diagrams/compression-pipeline.svg)
+
+*图：上下文压缩管线：预算推导链、四道闸门、阈值与不变量（`context.py` 逐条实现）*
+
 分层策略（四道闸门，按顺序）：
 
 1. **工具结果截断**：单个 tool 结果超过限制只保留首尾，插入 `[tool output compacted: N characters]`。
@@ -715,7 +717,7 @@ MCP 子进程走同一沙箱校验；`McpManager` 维护每进程单一 in-fligh
 
 ![上下文治理与分层压缩](diagrams/context-governance.svg)
 
-*图：上下文治理：系统提示层、分层压缩、预算计算与观测*
+*图：上下文治理：系统提示层拼接、历史消息分层压缩、输入预算计算、输出与观测*
 
 #### 阈值速查表
 
@@ -915,9 +917,7 @@ rec = await app.call("run.recover", {"run_id": rid})  # 新 Run，recovered_from
 - **执行前校验顺序**：benchmark 固定工具集 → plan 白名单 → 激活可见性 → 审批/权限规则 → 路径与参数校验 → 执行。
 - **审批规则**：`permission_rules` 无规则 = 待审批；effect 为 allow/deny；作用域优先级 run > conversation > global；HMAC 匹配完整参数（JSON 规范化 + 签名密钥），旧版规则不再匹配，要求人工复核（`legacy_permission_rules_needing_review` 计数）。
 
-![审批与权限：触发、判定与生命周期](diagrams/approval-flow.svg)
-
-*图：审批与权限：触发工具、permission_rules 判定与异步等待生命周期*
+（审批的触发条件、判定流程与异步等待生命周期见 8.6 的审批流程图。）
 
 ### 13.2 文件、进程和网络
 
@@ -995,6 +995,8 @@ rec = await app.call("run.recover", {"run_id": rid})  # 新 Run，recovered_from
 - **证据**：工具结果写入 `evidence`（含 `content_sha256`，上限 10000 条滚动）；Trace `trace.get` 统计用量、预算与事件；前端运行页按模型/工具/审批/上下文/后台分类展示。
 - **交付物**：`publish_file` / `artifact_publish` 发布文件或 http(s) URL 交付物；`artifacts` 表记录元数据与哈希，文件存放在数据目录 artifacts；API `/artifacts/{id}/content` 下载（仅本地/容器入口校验），广播 `artifact.created`。
 
+下面三张图分别讲：怎么部署与跑评测、桌面端长什么样、前后端怎么通信。
+
 ![部署与评测：本地开发、Compose 与一次性容器](diagrams/deployment.svg)
 
 *图：部署与评测：四种运行形态、基准容器细节与运行目录*
@@ -1051,11 +1053,11 @@ rec = await app.call("run.recover", {"run_id": rid})  # 新 Run，recovered_from
 | `desktop/src/`、`desktop/electron/` | 桌面 UI、RPC 客户端、主进程与审批窗口 |
 | `native/macos-computer-helper/` | Swift 电脑操作辅助进程 |
 
-### 3. 测试地图：93 个用例都在测什么
+### 3. 测试地图：94 个用例都在测什么
 
-![测试地图：93 个 pytest 用例都在测什么](diagrams/beginner-tests.svg)
+![测试地图：94 个 pytest 用例都在测什么](diagrams/beginner-tests.svg)
 
-*图：测试地图：核心不变量 29 个 + RPC 与端到端 23 个 + Skill/RSI 13 个 + 其他 22 个*
+*图：测试地图：核心不变量 29 个 + RPC 与端到端 23 个 + Skill/RSI 19 个 + 其他 23 个*
 
 **按文件分布**：
 
@@ -1063,15 +1065,15 @@ rec = await app.call("run.recover", {"run_id": rid})  # 新 Run，recovered_from
 |---|---|---|
 | `test_application.py` | 23 | 70 个 RPC 契约、审批单次使用、中断恢复、自动化、用量与 trace |
 | `test_runtime_services.py` | 29 | 预算三级、压缩闸门、审批 HMAC、沙箱、检查点、记忆/Wiki/Task、数据库升级 |
-| `test_skill_rsi.py` | 10 | RSI 单点编辑、消融、统计决策、留出集防泄漏、`winner_hash` 复核 |
-| `test_skill_p0.py` | 3 | Skill 分析统计、指纹、候选审核 |
+| `test_skill_rsi.py` | 15 | RSI 单点编辑、消融、统计决策、留出集防泄漏、`winner_hash` 复核 |
+| `test_skill_p0.py` | 4 | Skill 分析统计、指纹、候选审核 |
 | `test_benchmark.py` | 11 | SWE-bench / FeatureBench 批量推理、补丁收集、容器命令 |
 | `test_model_usage.py` | 2 | OpenAI/Anthropic 缓存字段与用量归一化 |
 | `test_network_tools.py` | 4 | SSRF 校验、重定向复检、私网拒绝 |
 | `test_server.py` | 3 | 内置前端静态资源、Origin 校验、HTTP 端点 |
 | `test_mcp_integration.py` | 1 | MCP stdio 真实子进程集成 |
 | `test_skill_auto.py` | 2 | 重复成功轨迹 → Skill 候选、永不自动启用 |
-| 合计 | **93**（89 passed / 1 skipped） | 运行：`cd backend && python -m pytest` |
+| 合计 | **94**（93 passed / 1 skipped） | 运行：`cd backend && python -m pytest` |
 
 ## 十七、项目面经
 
@@ -1137,7 +1139,7 @@ A：新增工具或 MCP；新增记忆/Wiki 来源类型；扩展 RSI 执行引�
 | `beginner-flow.svg` | 首次对话：前端/Host 双侧流程、返回字段、三种协议 | 8.1 |
 | `beginner-tables.svg` | SQLite 21 张表分组 | 6.1 |
 | `beginner-rpc.svg` | 70 个 RPC 方法 12 组 | 6.2 |
-| `beginner-tests.svg` | 93 个 pytest 用例分布 | 16.3 |
+| `beginner-tests.svg` | 94 个 pytest 用例分布 | 16.3 |
 
 ### 模块架构图（24 张）
 

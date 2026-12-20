@@ -306,7 +306,7 @@ tbody tr:last-child td{border-bottom:0}
 <li><a href="#十六代码阅读顺序">十六、代码阅读顺序</a><ul>
 <li><a href="#1-推荐阅读路线">1. 推荐阅读路线</a></li>
 <li><a href="#2-目录职责">2. 目录职责</a></li>
-<li><a href="#3-测试地图93-个用例都在测什么">3. 测试地图：93 个用例都在测什么</a></li>
+<li><a href="#3-测试地图94-个用例都在测什么">3. 测试地图：94 个用例都在测什么</a></li>
 </ul>
 </li>
 <li><a href="#十七项目面经">十七、项目面经</a></li>
@@ -473,7 +473,7 @@ tbody tr:last-child td{border-bottom:0}
 </tr>
 <tr>
 <td>测试</td>
-<td>pytest + pytest-asyncio + ruff（93 用例）</td>
+<td>pytest + pytest-asyncio + ruff（94 用例）</td>
 <td>行为不变量逐条断言，见第十六章第 3 节</td>
 </tr>
 <tr>
@@ -493,7 +493,7 @@ tbody tr:last-child td{border-bottom:0}
 <li>设计分层上下文预算与压缩策略（工具结果截断、滚动摘要、预算计算与 Trace 指标）；实现长期记忆（SQLite FTS5 + 向量 RRF 融合 + Markdown 持久化）、核心记忆、项目 Wiki 与 Task Spec 的候选-审核-版本化治理。</li>
 <li>实现人类门控的 Skill 自进化（RSI）：成功轨迹提炼候选 → 审核 → 开发/回归/留出三阶段评测 → 统计检验与消融归因 → 发布/回滚；提供 fixture/runtime/docker 三种受控执行环境。</li>
 <li>实现权限审批模型（作用域 + HMAC 参数绑定）、macOS Seatbelt 沙箱与进程环境白名单、SSRF 防护、密钥 Keychain/DPAPI 存储；通过 Docker 容器化支持 SWE-bench/FeatureBench 基准评测。</li>
-<li><strong>成果</strong>：后端 93 个用例（89 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 一键部署与真实基准评测。</li>
+<li><strong>成果</strong>：后端 94 个用例（93 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 一键部署与真实基准评测。</li>
 </ul>
 <h2 id="二前置知识名词解释">二、前置知识（名词解释）</h2>
 <blockquote>
@@ -545,7 +545,7 @@ tbody tr:last-child td{border-bottom:0}
 <ol>
 <li><strong>契约先行</strong>：先冻结对外契约——70 个 RPC 方法（名称/参数/返回 JSON 结构）、4 个 HTTP/WS 端点、SQLite schema v6（21 张表 + FTS5 + 触发器）、<code>OVI_AGENT_*</code> 环境变量、行为不变量（预算三级、压缩闸门、审批 HMAC、沙箱、检查点恢复、自动化幂等、候选审核、RSI 门槛）。</li>
 <li><strong>清晰分层</strong>：<code>database.py</code>（持久化）→ 各服务模块（策略与服务）→ <code>agent.py</code>（模型与工具边界）→ <code>skill_*.py</code>（自进化）→ <code>application.py</code>（编排与 70 个 RPC）→ <code>server.py</code>（传输）。</li>
-<li><strong>行为测试</strong>：<code>backend/tests/</code> 的 10 个测试文件覆盖不变量，pytest 收集 93 个用例（89 passed / 1 skipped）。</li>
+<li><strong>行为测试</strong>：<code>backend/tests/</code> 的 10 个测试文件覆盖不变量，pytest 收集 94 个用例（93 passed / 1 skipped）。</li>
 <li><strong>可部署</strong>：Docker Compose 一键启动；容器内数据目录 <code>/var/lib/ovi-agent/</code>，端口 <code>8765</code>。</li>
 <li><strong>模型接入可配置</strong>：支持任一 OpenAI Chat Completions 兼容网关与 Anthropic Messages；主模型与反思/维护/摘要/技能学习四类辅助角色可分别指定 provider 与模型，凭据只存系统密钥链或环境变量。</li>
 </ol>
@@ -644,7 +644,7 @@ tbody tr:last-child td{border-bottom:0}
 <pre><code class="language-powershell">cd backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python -m pytest          # 93 个用例（89 passed / 1 skipped）
+.\.venv\Scripts\python -m pytest          # 94 个用例（93 passed / 1 skipped）
 </code></pre>
 <p><strong>第 2 步：配模型</strong>（环境变量或桌面端设置页，二选一；也可以在项目根目录 <code>.env</code> 里写）</p>
 <pre><code class="language-bash">export OVI_AGENT_PROVIDER=qwen
@@ -853,8 +853,6 @@ export OVI_AGENT_QWEN_API_KEY=sk-...
 ← {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;conversation_id&quot;:&quot;c1&quot;,&quot;content&quot;:&quot;你好！&quot;,&quot;run&quot;:{...},&quot;result&quot;:{...}}}
 </code></pre>
 <p>服务端还会主动推「通知」（没有 <code>id</code>）：<code>agent.event</code>（执行事件）、<code>approval.required</code>、<code>approval.resolved</code>、<code>artifact.created</code>。</p>
-<p><img alt="压缩管线" src="../diagrams/compression-pipeline.svg" /></p>
-<p class="caption">图：上下文压缩管线：预算推导链、四道闸门、阈值与不变量（<code>context.py</code> 逐条实现）</p>
 <hr />
 <h2 id="七agent-runtime-与-agent-loop">七、Agent Runtime 与 Agent Loop</h2>
 <blockquote>
@@ -1005,8 +1003,8 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 <li><strong>持久规则需要 OS 保护签名密钥</strong>（macOS Keychain / Windows DPAPI），否则只允许 <code>once</code>。</li>
 <li><strong>审批异步等待</strong>：<code>approval_waiters</code> future 挂起，前端选择允许/拒绝（及作用域），<code>_resolve_approval</code> 写规则、唤醒 Run；等待期间 Host 广播 <code>approval.required/resolved</code>，桌面端可弹独立置顶审批窗。</li>
 </ul>
-<p><img alt="审批流" src="../diagrams/approval-flow.svg" /></p>
-<p class="caption">图：审批门：作用域优先级、HMAC 参数绑定与单次使用</p>
+<p><img alt="审批流：触发、判定与生命周期" src="../diagrams/approval-flow.svg" /></p>
+<p class="caption">图：审批与权限：哪些工具触发审批 → <code>permission_rules</code> 判定与异步等待（HMAC 绑定完整参数、作用域优先级）→ 审批生命周期（挂起、广播、写规则、唤醒）</p>
 <h3 id="7-工作区和子进程">7. 工作区和子进程</h3>
 <p><code>SandboxSupervisor</code> 三道关：</p>
 <ul>
@@ -1028,7 +1026,7 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 <h3 id="12-定时任务和运行后处理也使用同一套机制">12. 定时任务和运行后处理也使用同一套机制</h3>
 <p>自动化触发的 Run 与普通 Run 共用 <code>_execute_run</code>、检查点与预算；<code>_post_run</code> 也在同一应用生命周期中异步执行（记忆反思、维护、Skill 学习、Skill RSI <code>after_run</code>），并记录为事件。</p>
 <p><img alt="post_run 后处理：记忆反思、维护与 Skill 学习" src="../diagrams/post-run.svg" /></p>
-<p class="caption">图：post_run 后处理：Run 完成后异步执行记忆反思、容量维护、Skill 学习与 RSI 触发</p>
+<p class="caption">图：post_run 后处理：触发时机、记忆反思与记忆维护、Skill 学习候选提炼、RSI after_run；辅助模型用量单独记录</p>
 <h2 id="九上下文治理与分层记忆">九、上下文治理与分层记忆</h2>
 <blockquote>
 <p><strong>这一章回答：模型一次能看的 token 有限，历史越聊越长怎么办？记忆是怎么存的、怎么被用上的？</strong></p>
@@ -1051,6 +1049,9 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 </ul>
 <p><strong>举个例子</strong>：qwen 窗口 131072 → <code>max_input = min(122880, 102236) = 102236</code> → <code>working_input = 87922</code> → <code>tool_result_budget = 21980</code>。这些数字在 <code>context_prepared</code> 事件里都能看到（实测里就写着 <code>estimated_tokens: 922, max_input_tokens: 102236, working_input_budget: 87922, tool_result_budget_tokens: 21980</code>）。</p>
 <h3 id="4-历史太长压缩">4. 历史太长压缩</h3>
+<p>先看压缩管线的整体流程：预算阈值是怎么算出来的、四道闸门按什么顺序执行、哪些东西绝对不能被破坏。</p>
+<p><img alt="压缩管线" src="../diagrams/compression-pipeline.svg" /></p>
+<p class="caption">图：上下文压缩管线：预算推导链、四道闸门、阈值与不变量（<code>context.py</code> 逐条实现）</p>
 <p>分层策略（四道闸门，按顺序）：</p>
 <ol>
 <li><strong>工具结果截断</strong>：单个 tool 结果超过限制只保留首尾，插入 <code>[tool output compacted: N characters]</code>。</li>
@@ -1060,7 +1061,7 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 </ol>
 <p>每步都重新检查并记录 <code>context_prepared</code> 事件（含预算、分项 token、压缩阶段、前后工具结果 token 等）。</p>
 <p><img alt="上下文治理与分层压缩" src="../diagrams/context-governance.svg" /></p>
-<p class="caption">图：上下文治理：系统提示层、分层压缩、预算计算与观测</p>
+<p class="caption">图：上下文治理：系统提示层拼接、历史消息分层压缩、输入预算计算、输出与观测</p>
 <h4 id="阈值速查表">阈值速查表</h4>
 <table>
 <thead>
@@ -1324,8 +1325,7 @@ rec = await app.call(&quot;run.recover&quot;, {&quot;run_id&quot;: rid})  # 新 
 <li><strong>执行前校验顺序</strong>：benchmark 固定工具集 → plan 白名单 → 激活可见性 → 审批/权限规则 → 路径与参数校验 → 执行。</li>
 <li><strong>审批规则</strong>：<code>permission_rules</code> 无规则 = 待审批；effect 为 allow/deny；作用域优先级 run &gt; conversation &gt; global；HMAC 匹配完整参数（JSON 规范化 + 签名密钥），旧版规则不再匹配，要求人工复核（<code>legacy_permission_rules_needing_review</code> 计数）。</li>
 </ul>
-<p><img alt="审批与权限：触发、判定与生命周期" src="../diagrams/approval-flow.svg" /></p>
-<p class="caption">图：审批与权限：触发工具、permission_rules 判定与异步等待生命周期</p>
+<p>（审批的触发条件、判定流程与异步等待生命周期见 8.6 的审批流程图。）</p>
 <h3 id="132-文件进程和网络">13.2 文件、进程和网络</h3>
 <ul>
 <li><strong>文件</strong>：所有路径经 <code>SandboxSupervisor.resolve</code>（resolve 折叠 + 必须相对工作区）；<code>write_file</code>、<code>publish_file</code> 等审批后执行；<code>publish_artifact</code> 复制到数据目录并校验 100MiB 限制与工作区相对路径。</li>
@@ -1386,6 +1386,7 @@ rec = await app.call(&quot;run.recover&quot;, {&quot;run_id&quot;: rid})  # 新 
 <li><strong>证据</strong>：工具结果写入 <code>evidence</code>（含 <code>content_sha256</code>，上限 10000 条滚动）；Trace <code>trace.get</code> 统计用量、预算与事件；前端运行页按模型/工具/审批/上下文/后台分类展示。</li>
 <li><strong>交付物</strong>：<code>publish_file</code> / <code>artifact_publish</code> 发布文件或 http(s) URL 交付物；<code>artifacts</code> 表记录元数据与哈希，文件存放在数据目录 artifacts；API <code>/artifacts/{id}/content</code> 下载（仅本地/容器入口校验），广播 <code>artifact.created</code>。</li>
 </ul>
+<p>下面三张图分别讲：怎么部署与跑评测、桌面端长什么样、前后端怎么通信。</p>
 <p><img alt="部署与评测：本地开发、Compose 与一次性容器" src="../diagrams/deployment.svg" /></p>
 <p class="caption">图：部署与评测：四种运行形态、基准容器细节与运行目录</p>
 <p><img alt="桌面端工作台：八个视图与事件驱动刷新" src="../diagrams/desktop-ui.svg" /></p>
@@ -1482,9 +1483,9 @@ rec = await app.call(&quot;run.recover&quot;, {&quot;run_id&quot;: rid})  # 新 
 </tr>
 </tbody>
 </table>
-<h3 id="3-测试地图93-个用例都在测什么">3. 测试地图：93 个用例都在测什么</h3>
-<p><img alt="测试地图：93 个 pytest 用例都在测什么" src="../diagrams/beginner-tests.svg" /></p>
-<p class="caption">图：测试地图：核心不变量 29 个 + RPC 与端到端 23 个 + Skill/RSI 13 个 + 其他 22 个</p>
+<h3 id="3-测试地图94-个用例都在测什么">3. 测试地图：94 个用例都在测什么</h3>
+<p><img alt="测试地图：94 个 pytest 用例都在测什么" src="../diagrams/beginner-tests.svg" /></p>
+<p class="caption">图：测试地图：核心不变量 29 个 + RPC 与端到端 23 个 + Skill/RSI 19 个 + 其他 23 个</p>
 <p><strong>按文件分布</strong>：</p>
 <table>
 <thead>
@@ -1507,12 +1508,12 @@ rec = await app.call(&quot;run.recover&quot;, {&quot;run_id&quot;: rid})  # 新 
 </tr>
 <tr>
 <td><code>test_skill_rsi.py</code></td>
-<td>10</td>
+<td>15</td>
 <td>RSI 单点编辑、消融、统计决策、留出集防泄漏、<code>winner_hash</code> 复核</td>
 </tr>
 <tr>
 <td><code>test_skill_p0.py</code></td>
-<td>3</td>
+<td>4</td>
 <td>Skill 分析统计、指纹、候选审核</td>
 </tr>
 <tr>
@@ -1547,7 +1548,7 @@ rec = await app.call(&quot;run.recover&quot;, {&quot;run_id&quot;: rid})  # 新 
 </tr>
 <tr>
 <td>合计</td>
-<td><strong>93</strong>（89 passed / 1 skipped）</td>
+<td><strong>94</strong>（93 passed / 1 skipped）</td>
 <td>运行：<code>cd backend &amp;&amp; python -m pytest</code></td>
 </tr>
 </tbody>
@@ -1626,7 +1627,7 @@ A：新增工具或 MCP；新增记忆/Wiki 来源类型；扩展 RSI 执行引�
 </tr>
 <tr>
 <td><code>beginner-tests.svg</code></td>
-<td>93 个 pytest 用例分布</td>
+<td>94 个 pytest 用例分布</td>
 <td>16.3</td>
 </tr>
 </tbody>

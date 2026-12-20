@@ -26,12 +26,12 @@
 <text x="417.4" y="34" font-size="12" fill="#5B6B82">存储与状态</text>
 <circle cx="497.4" cy="30" r="5" fill="#D64550"/>
 <text x="507.4" y="34" font-size="12" fill="#5B6B82">外部与评测</text>
-<text x="1492" y="30" font-size="12" fill="#94A3B8" text-anchor="end">测试地图 · 93 个 pytest 用例都在测什么</text>
+<text x="1492" y="30" font-size="12" fill="#94A3B8" text-anchor="end">测试地图 · 94 个 pytest 用例都在测什么</text>
 <linearGradient id="g104" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F7FBFF"/><stop offset="1" stop-color="#EAF3FF"/></linearGradient>
 <rect x="28" y="56" width="760" height="266" rx="24" fill="url(#g104)" stroke="#C4DBFB" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="70" width="26" height="26" rx="9" fill="#2563EB"/>
 <text x="57" y="87.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">A</text>
-<text x="78" y="86" font-size="14.5" font-weight="700" fill="#2563EB">核心不变量测试（test_runtime_services 29 个 + test_application 22 个）</text>
+<text x="78" y="86" font-size="14.5" font-weight="700" fill="#2563EB">核心不变量测试（test_runtime_services 29 个）</text>
 <text x="78" y="102" font-size="11.5" fill="#7C8BA1">预算 / 压缩 / 审批 / 沙箱 / 记忆 / Wiki / 任务</text>
 <rect x="48" y="114" width="720" height="42" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2" filter="url(#shadowCard)"/>
 <rect x="57" y="125" width="4.5" height="20" rx="2.25" fill="#2563EB"/>
@@ -76,7 +76,7 @@
 <rect x="28" y="350" width="760" height="266" rx="24" fill="url(#g106)" stroke="#D5C8F8" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="364" width="26" height="26" rx="9" fill="#6D4AE0"/>
 <text x="57" y="381.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">C</text>
-<text x="78" y="380" font-size="14.5" font-weight="700" fill="#6D4AE0">Skill / RSI 与基础（test_skill_rsi 10 + test_skill_p0 3）</text>
+<text x="78" y="380" font-size="14.5" font-weight="700" fill="#6D4AE0">Skill / RSI 与基础（test_skill_rsi 15 + test_skill_p0 4）</text>
 <text x="78" y="396" font-size="11.5" fill="#7C8BA1">统计检验、指纹、单点编辑、发布门槛</text>
 <rect x="48" y="408" width="720" height="42" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2" filter="url(#shadowCard)"/>
 <rect x="57" y="419" width="4.5" height="20" rx="2.25" fill="#6D4AE0"/>
@@ -98,23 +98,23 @@
 <rect x="816" y="350" width="656" height="266" rx="24" fill="url(#g107)" stroke="#F5D9AE" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="832" y="364" width="26" height="26" rx="9" fill="#C97A0A"/>
 <text x="845" y="381.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">D</text>
-<text x="866" y="380" font-size="14.5" font-weight="700" fill="#C97A0A">其他（test_server 3 + test_model_usage 2 + test_benchmark 11 + test_mcp 1）</text>
-<text x="866" y="396" font-size="11.5" fill="#7C8BA1">启动、静态资源、Origin 校验、schema 与备份</text>
+<text x="866" y="380" font-size="14.5" font-weight="700" fill="#C97A0A">其他（6 个测试文件 · 共 23 个用例）</text>
+<text x="866" y="396" font-size="11.5" fill="#7C8BA1">基准评测、SSRF、静态资源、用量、Skill 学习、MCP</text>
 <rect x="836" y="408" width="616" height="42" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2" filter="url(#shadowCard)"/>
 <rect x="845" y="419" width="4.5" height="20" rx="2.25" fill="#C97A0A"/>
-<text x="859" y="433.8" font-size="13.2" font-weight="700" fill="#1F2937">test_server 3</text>
-<text x="1439" y="433.8" font-size="10.6" fill="#64748B" text-anchor="end">内置前端可访问 + Origin 校验 + 生命周期</text>
+<text x="859" y="433.8" font-size="13.2" font-weight="700" fill="#1F2937">test_benchmark 11</text>
+<text x="1439" y="433.8" font-size="10.6" fill="#64748B" text-anchor="end">SWE-bench / FeatureBench 批量推理与容器</text>
 <rect x="836" y="458" width="616" height="42" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2" filter="url(#shadowCard)"/>
 <rect x="845" y="469" width="4.5" height="20" rx="2.25" fill="#C97A0A"/>
-<text x="859" y="483.8" font-size="13.2" font-weight="700" fill="#1F2937">test_model_usage 2</text>
-<text x="1439" y="483.8" font-size="10.6" fill="#64748B" text-anchor="end">缓存字段解析 / Anthropic 缓存计入 input</text>
+<text x="859" y="483.8" font-size="13.2" font-weight="700" fill="#1F2937">test_network_tools 4 + test_mcp 1</text>
+<text x="1439" y="483.8" font-size="10.6" fill="#64748B" text-anchor="end">SSRF 校验 / 重定向复检 + MCP stdio 子进程</text>
 <rect x="836" y="508" width="616" height="42" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2" filter="url(#shadowCard)"/>
 <rect x="845" y="519" width="4.5" height="20" rx="2.25" fill="#C97A0A"/>
-<text x="859" y="533.8" font-size="13.2" font-weight="700" fill="#1F2937">test_benchmark 11</text>
-<text x="1439" y="533.8" font-size="10.6" fill="#64748B" text-anchor="end">SWE-bench / FeatureBench 批量推理与容器</text>
+<text x="859" y="533.8" font-size="13.2" font-weight="700" fill="#1F2937">test_server 3 + test_skill_auto 2</text>
+<text x="1439" y="533.8" font-size="10.6" fill="#64748B" text-anchor="end">静态资源 / Origin 校验 + 重复成功轨迹→Skill 候选</text>
 <rect x="836" y="558" width="616" height="42" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2" filter="url(#shadowCard)"/>
 <rect x="845" y="569" width="4.5" height="20" rx="2.25" fill="#C97A0A"/>
-<text x="859" y="583.8" font-size="13.2" font-weight="700" fill="#1F2937">test_mcp_integration 1</text>
-<text x="1439" y="583.8" font-size="10.6" fill="#64748B" text-anchor="end">MCP stdio 集成（真实子进程）</text>
-<text x="760" y="646" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="400">运行：cd backend &amp;&amp; python -m pytest（93 passed / 1 skipped）；每修一个 bug 都先补一个会失败的测试，再修到通过</text>
+<text x="859" y="583.8" font-size="13.2" font-weight="700" fill="#1F2937">test_model_usage 2</text>
+<text x="1439" y="583.8" font-size="10.6" fill="#64748B" text-anchor="end">缓存字段解析 / Anthropic 缓存计入 input</text>
+<text x="760" y="646" font-size="12.5" fill="#64748B" text-anchor="middle" font-weight="400">运行：cd backend &amp;&amp; python -m pytest（94 个用例：93 passed / 1 skipped）；每修一个 bug 都先补一个会失败的测试，再修到通过</text>
 </svg>
