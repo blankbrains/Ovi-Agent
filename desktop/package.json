@@ -1,6 +1,6 @@
 {
-  "name": "korecode-desktop",
-  "productName": "KoreCode",
+  "name": "ovi-agent-desktop",
+  "productName": "Ovi-Agent",
   "version": "0.1.0",
   "private": true,
   "main": "dist-electron/electron/main.js",

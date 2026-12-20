@@ -161,7 +161,7 @@ class SandboxSupervisor:
             rules.append("(allow file-read* file-write*)")
         if network == "allowed":
             rules.append("(allow network*)")
-        handle, raw = tempfile.mkstemp(prefix="korecode-sandbox-", suffix=".sb")
+        handle, raw = tempfile.mkstemp(prefix="ovi-agent-sandbox-", suffix=".sb")
         path = Path(raw)
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
             stream.write("\n".join(rules))

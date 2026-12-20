@@ -1,6 +1,6 @@
 import Foundation
 import Darwin
-import KoreCodeComputerCore
+import OviAgentComputerCore
 
 let decoder = JSONDecoder(), encoder = JSONEncoder(), controller = ComputerController()
 encoder.outputFormatting = [.sortedKeys]

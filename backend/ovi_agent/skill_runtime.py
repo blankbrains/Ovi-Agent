@@ -113,7 +113,7 @@ async def start_mcp(host, payload):
 
 
 async def run_local(payload, request, docker=False):
-    with tempfile.TemporaryDirectory(prefix="korecode-trial-") as temp:
+    with tempfile.TemporaryDirectory(prefix="ovi-agent-trial-") as temp:
         root = Path(temp).resolve()
         settings = Settings(data_dir=root / "data", workspace_dir=root / "work", user_skills_dir=root / "user",
                             computer_enabled=False, benchmark_container=False, api_key="", memory_embedding_api_key="",
@@ -183,11 +183,11 @@ async def worker():
 
 
 async def container(payload, request):
-    name = "korecode-trial-" + uid()
+    name = "ovi-agent-trial-" + uid()
     proc = await asyncio.create_subprocess_exec(
         "docker", "run", "--rm", "--pull=never", "-i", "--name", name, "--network=none", "--read-only", "--user=10001:10001",
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=48", "--memory=384m", "--cpus=1",
-        "--tmpfs=/tmp:rw,nosuid,nodev,noexec,size=96m", "korecode:rsi", "python", "-m", "korecode.skill_runtime",
+        "--tmpfs=/tmp:rw,nosuid,nodev,noexec,size=96m", "ovi-agent:rsi", "python", "-m", "ovi_agent.skill_runtime",
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL, limit=8_000_000,
     )
     try:

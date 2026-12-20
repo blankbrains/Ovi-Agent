@@ -1,5 +1,5 @@
 **
 !requirements.txt
-!korecode/
-!korecode/*.py
-korecode/__pycache__
+!ovi_agent/
+!ovi_agent/*.py
+ovi_agent/__pycache__

@@ -18,7 +18,7 @@ DESKTOP_FILES = (
     "desktop/package.json", "desktop/package-lock.json", "desktop/index.html",
     "desktop/vite.config.ts", "desktop/vitest.config.ts", "desktop/tsconfig.json", "desktop/tsconfig.electron.json",
 )
-GUIDE = """# KoreCode Docker 与评测
+GUIDE = """# Ovi-Agent Docker 与评测
 
 解压后进入本目录，在有 Docker 的机器上运行：
 
@@ -28,12 +28,12 @@ docker compose up -d
 ```
 
 服务默认只监听本机 127.0.0.1:8765。首次启动前，通过环境变量设置
-`KORECODE_PROVIDER`、`KORECODE_MODEL`、`KORECODE_API_KEY` 和
-`KORECODE_BASE_URL`。不要把真实密钥写回本压缩包。
+`OVI_AGENT_PROVIDER`、`OVI_AGENT_MODEL`、`OVI_AGENT_API_KEY` 和
+`OVI_AGENT_BASE_URL`。不要把真实密钥写回本压缩包。
 
 长期记忆默认用本地 FTS5 召回；如需向量召回，可另行设置
-`KORECODE_MEMORY_EMBEDDING_MODEL`、`KORECODE_MEMORY_EMBEDDING_BASE_URL`、
-`KORECODE_MEMORY_EMBEDDING_API_KEY`。启用时，记忆正文会发送至该服务；
+`OVI_AGENT_MEMORY_EMBEDDING_MODEL`、`OVI_AGENT_MEMORY_EMBEDDING_BASE_URL`、
+`OVI_AGENT_MEMORY_EMBEDDING_API_KEY`。启用时，记忆正文会发送至该服务；
 有个人信息请使用你信任的本地嵌入服务。记忆 Markdown 存于 Docker 数据卷。
 
 评测需要主机上的 Python 3.12、Docker、`datasets`，以及两个基准各自的官方评分器。
@@ -41,16 +41,16 @@ docker compose up -d
 
 ```sh
 python -m pip install datasets
-docker build -t korecode:benchmark .
-PYTHONPATH=backend python -m korecode.benchmark swebench --limit 1 --output runs/swe-smoke.jsonl
-PYTHONPATH=backend python -m korecode.benchmark featurebench --limit 1 --output runs/feature-smoke.jsonl
+docker build -t ovi-agent:benchmark .
+PYTHONPATH=backend python -m ovi_agent.benchmark swebench --limit 1 --output runs/swe-smoke.jsonl
+PYTHONPATH=backend python -m ovi_agent.benchmark featurebench --limit 1 --output runs/feature-smoke.jsonl
 ```
 
 Windows PowerShell 中先运行 `$env:PYTHONPATH='backend'`，然后用
-`py -3.12 -m korecode.benchmark ...`。去掉 `--limit 1` 可运行全量任务。
+`py -3.12 -m ovi_agent.benchmark ...`。去掉 `--limit 1` 可运行全量任务。
 预测文件交给官方 `swebench eval verified` 或 `fb eval --split fast` 评分。
 评测仅开放本地仓库工具，禁用 web_search、HTTP、MCP 与电脑工具；任务提示要求检查源码、修改、测试及检查 diff。
-更新后请重新构建 korecode:benchmark 镜像，并用新的输出文件重跑；--resume 会跳过已经有预测行的题目。
+更新后请重新构建 ovi-agent:benchmark 镜像，并用新的输出文件重跑；--resume 会跳过已经有预测行的题目。
 
 压缩包包含 backend/tests 和 native/macOS Helper 源码。运行后端测试：
 
@@ -67,7 +67,7 @@ macOS 上进入 native/macos-computer-helper，执行 swift build -c release 和
 
 def selected_files() -> list[Path]:
     names = [*TOP_FILES, *BACKEND_FILES, *SCRIPT_FILES, *DESKTOP_FILES, *NATIVE_FILES]
-    for folder in ("backend/korecode", "backend/tests"):
+    for folder in ("backend/ovi_agent", "backend/tests"):
         names += [p.relative_to(ROOT).as_posix() for p in (ROOT / folder).rglob("*.py") if "__pycache__" not in p.parts]
     for folder in ("native/macos-computer-helper/Sources", "native/macos-computer-helper/Tests"):
         names += [p.relative_to(ROOT).as_posix() for p in (ROOT / folder).rglob("*.swift")]
@@ -106,8 +106,8 @@ def main() -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in files:
-            archive.write(path, f"KoreCode/{path.relative_to(ROOT).as_posix()}")
-        archive.writestr("KoreCode/RUN_ON_DOCKER.md", GUIDE)
+            archive.write(path, f"Ovi-Agent/{path.relative_to(ROOT).as_posix()}")
+        archive.writestr("Ovi-Agent/RUN_ON_DOCKER.md", GUIDE)
     with zipfile.ZipFile(output) as archive:
         bad = archive.testzip()
         if bad:

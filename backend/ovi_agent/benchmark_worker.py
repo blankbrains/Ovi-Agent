@@ -109,7 +109,7 @@ def task_prompt(problem_statement: str, workspace: Path) -> str:
 
 
 async def run(row: dict, benchmark: str) -> dict:
-    workspace = Path(os.environ["KORECODE_WORKSPACE_DIR"])
+    workspace = Path(os.environ["OVI_AGENT_WORKSPACE_DIR"])
     prepare(row, benchmark, workspace)
     settings = Settings()
     app = Application(settings)
@@ -130,9 +130,9 @@ async def run(row: dict, benchmark: str) -> dict:
         error = "empty_patch: agent finished without modifying the repository"
     output = {"instance_id": row["instance_id"], "model_patch": patch}
     if benchmark == "swebench":
-        output["model_name_or_path"] = f"KoreCode/{settings.model}"
+        output["model_name_or_path"] = f"Ovi-Agent/{settings.model}"
     else:
-        output.update(agent="korecode", model=settings.model, n_attempt=1,
+        output.update(agent="ovi_agent", model=settings.model, n_attempt=1,
                       task_metadata={}, success=error is None, error=error, agent_exit_status="completed" if error is None else "failed")
     if error:
         print(error, file=sys.stderr)
@@ -140,11 +140,11 @@ async def run(row: dict, benchmark: str) -> dict:
 
 
 def main() -> None:
-    if os.environ.get("KORECODE_BENCHMARK_CONTAINER") != "true":
+    if os.environ.get("OVI_AGENT_BENCHMARK_CONTAINER") != "true":
         raise SystemExit("benchmark worker requires a disposable benchmark container")
     payload = json.load(sys.stdin)
     result = asyncio.run(run(payload["row"], payload["benchmark"]))
-    print("KORECODE_BENCH_RESULT=" + json.dumps(result, ensure_ascii=False))
+    print("OVI_AGENT_BENCH_RESULT=" + json.dumps(result, ensure_ascii=False))
 
 
 if __name__ == "__main__":

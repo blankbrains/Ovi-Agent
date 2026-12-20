@@ -7,12 +7,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-from korecode.agent import ModelClient, ModelReply
-from korecode.application import Application, RpcFault
-from korecode.config import Settings
-from korecode.skill_rsi import CHECKS, ablations, edit
-from korecode.skill_trials import Case, Suite, World, compare
-from korecode.util import dumps, now
+from ovi_agent.agent import ModelClient, ModelReply
+from ovi_agent.application import Application, RpcFault
+from ovi_agent.config import Settings
+from ovi_agent.skill_rsi import CHECKS, ablations, edit
+from ovi_agent.skill_trials import Case, Suite, World, compare
+from ovi_agent.util import dumps, now
 
 INITIAL = {"name": "lookup", "description": "Lookup records.", "instructions": "Use the source."}
 CHECKED = {key: True for key in CHECKS}

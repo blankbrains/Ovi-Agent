@@ -6,9 +6,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from korecode.agent import ToolExecutor
-from korecode.config import Settings
-from korecode.mcp import McpManager
+from ovi_agent.agent import ToolExecutor
+from ovi_agent.config import Settings
+from ovi_agent.mcp import McpManager
 
 
 def executor(tmp_path: Path, **settings: object) -> ToolExecutor:
@@ -17,7 +17,7 @@ def executor(tmp_path: Path, **settings: object) -> ToolExecutor:
 
 
 async def test_search_uses_duckduckgo_without_key_and_falls_back_on_tavily_503(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    import korecode.agent as agent_module
+    import ovi_agent.agent as agent_module
 
     original_client = httpx.AsyncClient
     requests: list[str] = []
@@ -42,7 +42,7 @@ async def test_search_uses_duckduckgo_without_key_and_falls_back_on_tavily_503(t
 
 
 async def test_search_filters_before_limit_and_unwraps_redirects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    import korecode.agent as agent_module
+    import ovi_agent.agent as agent_module
 
     original_client = httpx.AsyncClient
 
@@ -70,7 +70,7 @@ async def test_search_filters_before_limit_and_unwraps_redirects(tmp_path: Path,
 
 
 async def test_http_redirect_rechecks_target_before_request(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    import korecode.agent as agent_module
+    import ovi_agent.agent as agent_module
 
     original_client = httpx.AsyncClient
     requested: list[str] = []

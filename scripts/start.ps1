@@ -13,7 +13,7 @@ $EnvironmentExample = Join-Path $Backend '.env.example'
 
 if (-not (Test-Path -LiteralPath $EnvironmentFile) -and (Test-Path -LiteralPath $EnvironmentExample)) {
   Copy-Item -LiteralPath $EnvironmentExample -Destination $EnvironmentFile
-  Write-Host '[KoreCode] Created backend\.env from .env.example. You may configure the model in the app or edit this file.'
+  Write-Host '[Ovi-Agent] Created backend\.env from .env.example. You may configure the model in the app or edit this file.'
 }
 
 function Invoke-CheckedCommand {
@@ -36,7 +36,7 @@ if (-not $PyLauncher) {
 
 if (-not (Test-Path -LiteralPath $Python) -or -not (Test-Path -LiteralPath $Pip)) {
   if (Test-Path -LiteralPath $VirtualEnvironment) {
-    Write-Host '[KoreCode] Removing the incomplete Python environment...'
+    Write-Host '[Ovi-Agent] Removing the incomplete Python environment...'
     try {
       Remove-Item -LiteralPath $VirtualEnvironment -Recurse -Force
     } catch {
@@ -44,7 +44,7 @@ if (-not (Test-Path -LiteralPath $Python) -or -not (Test-Path -LiteralPath $Pip)
     }
   }
 
-  Write-Host '[KoreCode] Creating the Python 3.12 environment...'
+  Write-Host '[Ovi-Agent] Creating the Python 3.12 environment...'
   Invoke-CheckedCommand -FilePath $PyLauncher.Source `
     -Arguments @('-3.12', '-m', 'venv', $VirtualEnvironment) `
     -FailureMessage 'Failed to create the Python virtual environment.'
@@ -59,7 +59,7 @@ if (-not (Test-Path -LiteralPath $Python) -or -not (Test-Path -LiteralPath $Pip)
 & $Python -c "import importlib.util, sys; sys.exit(not all(importlib.util.find_spec(name) for name in ('fastapi', 'uvicorn')))"
 $BackendDependenciesReady = $LASTEXITCODE -eq 0
 if (-not $BackendDependenciesReady) {
-  Write-Host '[KoreCode] Installing backend dependencies...'
+  Write-Host '[Ovi-Agent] Installing backend dependencies...'
   Invoke-CheckedCommand -FilePath $Python `
     -Arguments @('-m', 'pip', 'install', '-r', (Join-Path $Backend 'requirements.txt')) `
     -FailureMessage 'Failed to install backend dependencies.'
@@ -84,9 +84,9 @@ foreach ($RequiredFile in $RequiredDesktopFiles) {
 }
 
 if (-not $DesktopDependenciesReady) {
-  Write-Host '[KoreCode] Desktop dependencies are missing or incomplete.'
+  Write-Host '[Ovi-Agent] Desktop dependencies are missing or incomplete.'
   if (Test-Path -LiteralPath $NodeModules) {
-    Write-Host '[KoreCode] Removing the incomplete node_modules directory...'
+    Write-Host '[Ovi-Agent] Removing the incomplete node_modules directory...'
     try {
       Remove-Item -LiteralPath $NodeModules -Recurse -Force
     } catch {
@@ -97,7 +97,7 @@ if (-not $DesktopDependenciesReady) {
   $PreviousElectronMirror = $env:ELECTRON_MIRROR
   if ([string]::IsNullOrWhiteSpace($PreviousElectronMirror)) {
     $env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
-    Write-Host '[KoreCode] Using the Electron download mirror for this installation.'
+    Write-Host '[Ovi-Agent] Using the Electron download mirror for this installation.'
   }
 
   try {
@@ -119,9 +119,9 @@ if (-not $DesktopDependenciesReady) {
   }
 }
 
-Write-Host '[KoreCode] Starting backend and desktop application...'
+Write-Host '[Ovi-Agent] Starting backend and desktop application...'
 $HostProcess = Start-Process -FilePath $Python `
-  -ArgumentList '-m', 'korecode.server' `
+  -ArgumentList '-m', 'ovi_agent.server' `
   -WorkingDirectory $Backend `
   -WindowStyle Hidden `
   -PassThru

@@ -37,8 +37,8 @@ class ComputerClient:
         self.process: asyncio.subprocess.Process | None = None
         self.sequence = 0
         self.lock = asyncio.Lock()
-        configured = os.getenv("KORECODE_COMPUTER_HELPER", "").strip()
-        default = Path(__file__).resolve().parents[2] / "native" / "macos-computer-helper" / ".build" / "release" / "korecode-computer-helper"
+        configured = os.getenv("OVI_AGENT_COMPUTER_HELPER", "").strip()
+        default = Path(__file__).resolve().parents[2] / "native" / "macos-computer-helper" / ".build" / "release" / "ovi-agent-computer-helper"
         self.helper_path = Path(configured).expanduser().resolve() if configured else default
         self.error: str | None = None
         self.session: ComputerSession | None = None
@@ -166,7 +166,7 @@ class ComputerClient:
             base["reason"] = "Computer Runtime requires macOS"
             return base
         if not self.settings.computer_enabled:
-            base["reason"] = "KORECODE_COMPUTER_ENABLED is false"
+            base["reason"] = "OVI_AGENT_COMPUTER_ENABLED is false"
             return base
         if self.error:
             base["reason"] = self.error

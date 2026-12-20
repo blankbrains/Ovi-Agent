@@ -11,7 +11,7 @@ import sys
 from ctypes import wintypes
 from pathlib import Path
 
-SERVICE = "com.korecode.desktop.model-api-key"
+SERVICE = "com.ovi-agent.desktop.model-api-key"
 
 
 class SecretStore:
@@ -38,7 +38,7 @@ class SecretStore:
         return key
 
     def get(self, provider: str, *, allow_environment: bool = True) -> str:
-        env = os.getenv(f"KORECODE_{provider.upper()}_API_KEY", "") if allow_environment else ""
+        env = os.getenv(f"OVI_AGENT_{provider.upper()}_API_KEY", "") if allow_environment else ""
         if env:
             return env
         if sys.platform == "darwin":
@@ -61,7 +61,7 @@ class SecretStore:
         return value if isinstance(value, str) else ""
 
     def source(self, provider: str) -> str:
-        if os.getenv(f"KORECODE_{provider.upper()}_API_KEY", ""):
+        if os.getenv(f"OVI_AGENT_{provider.upper()}_API_KEY", ""):
             return "environment"
         if sys.platform == "darwin":
             return "keychain" if self.get(provider) else "none"

@@ -2,16 +2,16 @@
 import PackageDescription
 
 let package = Package(
-    name: "KoreCodeComputerHelper",
+    name: "OviAgentComputerHelper",
     platforms: [.macOS(.v13)],
     products: [
-        .library(name: "KoreCodeComputerCore", targets: ["KoreCodeComputerCore"]),
-        .executable(name: "korecode-computer-helper", targets: ["KoreCodeComputerHelper"]),
+        .library(name: "OviAgentComputerCore", targets: ["OviAgentComputerCore"]),
+        .executable(name: "ovi-agent-computer-helper", targets: ["OviAgentComputerHelper"]),
     ],
     targets: [
-        .target(name: "KoreCodeComputerCore"),
-        .executableTarget(name: "KoreCodeComputerHelper", dependencies: ["KoreCodeComputerCore"]),
-        .testTarget(name: "KoreCodeComputerCoreTests", dependencies: ["KoreCodeComputerCore"]),
+        .target(name: "OviAgentComputerCore"),
+        .executableTarget(name: "OviAgentComputerHelper", dependencies: ["OviAgentComputerCore"]),
+        .testTarget(name: "OviAgentComputerCoreTests", dependencies: ["OviAgentComputerCore"]),
     ]
 )
 

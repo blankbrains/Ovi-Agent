@@ -3,6 +3,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHON_DOTENV_DISABLED=1 HOME=/
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY korecode ./korecode
+COPY ovi_agent ./ovi_agent
 USER 10001:10001
-CMD ["python","-m","korecode.skill_runtime"]
+CMD ["python","-m","ovi_agent.skill_runtime"]

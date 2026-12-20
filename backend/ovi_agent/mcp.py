@@ -66,7 +66,7 @@ class McpProcess:
                 {
                     "protocolVersion": "2025-03-26",
                     "capabilities": {},
-                    "clientInfo": {"name": "korecode", "version": "0.1.0"},
+                    "clientInfo": {"name": "ovi_agent", "version": "0.1.0"},
                 },
             )
             await self.notify("notifications/initialized", {})

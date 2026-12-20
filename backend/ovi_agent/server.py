@@ -19,7 +19,7 @@ from .application import Application, RpcFault
 from .config import Settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-logger = logging.getLogger("korecode.server")
+logger = logging.getLogger("ovi_agent.server")
 HEX_ID = re.compile(r"^[0-9a-f]{32}$")
 LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 
@@ -62,13 +62,13 @@ def create_app(application: Application | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         await application.start()
-        logger.info("KoreCode Host started")
+        logger.info("Ovi-Agent Host started")
         try:
             yield
         finally:
             await application.close()
 
-    app = FastAPI(title="KoreCode Host", version=__version__, lifespan=lifespan)
+    app = FastAPI(title="Ovi-Agent Host", version=__version__, lifespan=lifespan)
     app.state.application, app.state.hub = application, hub
     if application.settings.web_dir:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
@@ -221,7 +221,7 @@ def create_app(application: Application | None = None) -> FastAPI:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="KoreCode local host")
+    parser = argparse.ArgumentParser(description="Ovi-Agent local host")
     parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=None)
     args = parser.parse_args()

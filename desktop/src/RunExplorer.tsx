@@ -130,7 +130,7 @@ function ArtifactPanel({runId}:{runId:string}){
 }
 
 function openExternal(url:string):void {
-  if(window.koreCode?.openExternal)window.koreCode.openExternal(url)
+  if(window.oviAgent?.openExternal)window.oviAgent.openExternal(url)
   else window.open(url,'_blank','noopener,noreferrer')
 }
 

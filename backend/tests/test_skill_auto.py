@@ -5,12 +5,12 @@ import asyncio
 
 import pytest
 
-from korecode.agent import ModelClient, ModelReply
-from korecode.application import Application
-from korecode.config import Settings
-from korecode.skill_dataset import Automation, reconstruct
-from korecode.skill_rsi import CHECKS
-from korecode.util import dumps, now
+from ovi_agent.agent import ModelClient, ModelReply
+from ovi_agent.application import Application
+from ovi_agent.config import Settings
+from ovi_agent.skill_dataset import Automation, reconstruct
+from ovi_agent.skill_rsi import CHECKS
+from ovi_agent.util import dumps, now
 
 
 async def history(app, name, prompt, value):

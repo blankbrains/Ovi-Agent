@@ -5,20 +5,20 @@ from pathlib import Path
 
 import pytest
 
-from korecode.checkpoint import CheckpointStore
-from korecode.computer_guard import ComputerStagnationGuard
-from korecode.context import ContextManager, TokenEstimator
-from korecode.database import Database
-from korecode.evidence import EvidenceStore
-from korecode.mcp import McpProcess
-from korecode.memory import MemoryService
-from korecode.permissions import PermissionRuleStore
-from korecode.runtime_policy import RepeatedToolCallGuard, RunBudget, RunBudgetConfig, RuntimePolicyError
-from korecode.sandbox import SandboxError, SandboxSupervisor
-from korecode.skill_learning import SkillLearningService
-from korecode.tasks import TaskService
-from korecode.util import dumps, now
-from korecode.wiki import WikiService
+from ovi_agent.checkpoint import CheckpointStore
+from ovi_agent.computer_guard import ComputerStagnationGuard
+from ovi_agent.context import ContextManager, TokenEstimator
+from ovi_agent.database import Database
+from ovi_agent.evidence import EvidenceStore
+from ovi_agent.mcp import McpProcess
+from ovi_agent.memory import MemoryService
+from ovi_agent.permissions import PermissionRuleStore
+from ovi_agent.runtime_policy import RepeatedToolCallGuard, RunBudget, RunBudgetConfig, RuntimePolicyError
+from ovi_agent.sandbox import SandboxError, SandboxSupervisor
+from ovi_agent.skill_learning import SkillLearningService
+from ovi_agent.tasks import TaskService
+from ovi_agent.util import dumps, now
+from ovi_agent.wiki import WikiService
 
 
 @pytest.fixture
@@ -384,13 +384,13 @@ def test_sandbox_confines_paths_and_environment(tmp_path: Path, monkeypatch: pyt
     assert supervisor.resolve("safe/file.txt") == workspace / "safe" / "file.txt"
     with pytest.raises(SandboxError, match="escapes"):
         supervisor.resolve("../outside.txt")
-    monkeypatch.setenv("KORECODE_API_KEY", "secret")
-    assert "KORECODE_API_KEY" not in supervisor.clean_environment()
+    monkeypatch.setenv("OVI_AGENT_API_KEY", "secret")
+    assert "OVI_AGENT_API_KEY" not in supervisor.clean_environment()
 
 
 async def test_windows_workspace_processes_fail_before_spawn(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    import korecode.mcp as mcp_module
-    import korecode.sandbox as sandbox_module
+    import ovi_agent.mcp as mcp_module
+    import ovi_agent.sandbox as sandbox_module
 
     monkeypatch.setattr(sandbox_module.sys, "platform", "win32")
     async def unexpected_spawn(*_args, **_kwargs):
@@ -525,7 +525,7 @@ async def test_evidence_keeps_raw_output_and_filters_before_limit(database: Data
 async def test_database_upgrade_keeps_old_data_and_creates_backup(tmp_path: Path):
     import sqlite3
 
-    path = tmp_path / "old" / "korecode.db"
+    path = tmp_path / "old" / "ovi-agent.db"
     path.parent.mkdir(parents=True)
     with sqlite3.connect(path) as connection:
         connection.execute("CREATE TABLE kv(key TEXT PRIMARY KEY, value_json TEXT NOT NULL)")
@@ -534,7 +534,7 @@ async def test_database_upgrade_keeps_old_data_and_creates_backup(tmp_path: Path
     await db.initialize()
     await db.initialize()
     assert await db.get_json("old-setting") == {"kept": True}
-    assert len(list(path.parent.glob("korecode.backup-v0-*.db"))) == 1
+    assert len(list(path.parent.glob("ovi-agent.backup-v0-*.db"))) == 1
     assert await db.fetchone("SELECT name FROM sqlite_master WHERE name='automation_occurrences'") is not None
 
 

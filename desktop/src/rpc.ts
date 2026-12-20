@@ -44,7 +44,7 @@ class RpcClient {
       await new Promise<void>((resolve, reject) => {
         const started = Date.now(); const timer = window.setInterval(() => {
           if (this.socket?.readyState === WebSocket.OPEN) { clearInterval(timer); resolve() }
-          else if (Date.now() - started > 6000) { clearInterval(timer); reject(new Error('无法连接 KoreCode Host')) }
+          else if (Date.now() - started > 6000) { clearInterval(timer); reject(new Error('无法连接 Ovi-Agent Host')) }
         }, 80)
       })
     }

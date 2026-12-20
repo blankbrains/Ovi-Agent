@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from korecode.mcp import McpManager
+from ovi_agent.mcp import McpManager
 
 
 async def test_mcp_structured_result_and_dynamic_tool_refresh(tmp_path: Path):

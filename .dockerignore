@@ -5,7 +5,7 @@
 backend/.venv/
 backend/.testdeps/
 backend/.env
-backend/.korecode/
+backend/.ovi-agent/
 backend/workspace/
 desktop/node_modules/
 desktop/dist/

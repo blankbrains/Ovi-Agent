@@ -7,7 +7,7 @@ backend/.venv/
 backend/.testdeps/
 backend/.pytest_cache/
 backend/.ruff_cache/
-backend/.korecode/
+backend/.ovi-agent/
 backend/workspace/
 backend/.env
 
@@ -25,7 +25,7 @@ native/macos-computer-helper/.build/
 *.log
 
 # Local runtime data
-.korecode/
+.ovi-agent/
 backend/.tmpdir/
 backend/.uvcache/
 pytest-cache-files-*/
@@ -35,3 +35,4 @@ pytest-cache-files-*/
 Thumbs.db
 
 desktop/dist-new/
+desktop/dist-ovi/

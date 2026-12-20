@@ -762,7 +762,7 @@ class ModelClient:
                     "total_tokens": 0,
                 },
             )
-        system = "You are KoreCode, a careful local AI agent."
+        system = "You are Ovi-Agent, a careful local AI agent."
         clean: list[dict[str, Any]] = []
         for message in messages:
             role = message.get("role")
@@ -1203,7 +1203,7 @@ class ToolExecutor:
         limit = max(1, min(limit, 10))
         provider = self.settings.search_provider.lower()
         if provider not in {"auto", "tavily", "duckduckgo"}:
-            raise ValueError("KORECODE_SEARCH_PROVIDER must be auto, tavily, or duckduckgo")
+            raise ValueError("OVI_AGENT_SEARCH_PROVIDER must be auto, tavily, or duckduckgo")
         if provider == "tavily" and not self.settings.tavily_api_key:
             raise ValueError("Tavily API key is required")
         if provider in {"auto", "tavily"} and self.settings.tavily_api_key:
@@ -1234,7 +1234,7 @@ class ToolExecutor:
             except httpx.HTTPStatusError as exc:
                 if provider == "tavily" or exc.response.status_code not in {408, 429, 500, 502, 503, 504}:
                     raise
-        headers = {"User-Agent": "Mozilla/5.0 KoreCode/0.1"}
+        headers = {"User-Agent": "Mozilla/5.0 Ovi-Agent/0.1"}
         async with httpx.AsyncClient(timeout=30, headers=headers) as client:
             response = await client.post("https://html.duckduckgo.com/html/", data={"q": query})
             response.raise_for_status()

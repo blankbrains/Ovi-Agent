@@ -12,7 +12,7 @@ async def chat() -> None:
     app = Application(Settings())
     await app.start()
     conversation = (await app.conversation_create({"title": "CLI Chat"}))["conversation"]
-    print("KoreCode CLI（输入 /quit 退出）")
+    print("Ovi-Agent CLI（输入 /quit 退出）")
     try:
         while True:
             text = input("You> ").strip()
@@ -21,7 +21,7 @@ async def chat() -> None:
             if not text:
                 continue
             result = await app.conversation_send({"conversation_id": conversation["id"], "content": text})
-            print(f"KoreCode> {result['content'] or ''}")
+            print(f"Ovi-Agent> {result['content'] or ''}")
     finally:
         await app.close()
 

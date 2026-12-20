@@ -1,5 +1,5 @@
 import XCTest
-@testable import KoreCodeComputerCore
+@testable import OviAgentComputerCore
 
 final class ProtocolTests: XCTestCase {
     func testDecodesStatusRequest() throws {

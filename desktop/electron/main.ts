@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Notification, ipcMain, shell } from 'electron'
 import path from 'node:path'
 
-app.setName('KoreCode')
+app.setName('Ovi-Agent')
 let approvalWindow: BrowserWindow | null = null
 
 function surfaceUrl(hash = '') {
@@ -11,7 +11,7 @@ function surfaceUrl(hash = '') {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1440, height: 900, minWidth: 980, minHeight: 650, title: 'KoreCode',
+    width: 1440, height: 900, minWidth: 980, minHeight: 650, title: 'Ovi-Agent',
     backgroundColor: '#eef3f8',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   })
@@ -25,7 +25,7 @@ function showApprovalWindow() {
   if (!approvalWindow) {
     approvalWindow = new BrowserWindow({
       width: 430, height: 390, minWidth: 380, minHeight: 330,
-      title: 'KoreCode · 操作确认', alwaysOnTop: true, resizable: true,
+      title: 'Ovi-Agent · 操作确认', alwaysOnTop: true, resizable: true,
       backgroundColor: '#f4f7fb', show: false,
       webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
     })

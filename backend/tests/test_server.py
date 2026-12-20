@@ -2,9 +2,9 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from korecode.application import Application
-from korecode.config import Settings
-from korecode.server import create_app
+from ovi_agent.application import Application
+from ovi_agent.config import Settings
+from ovi_agent.server import create_app
 
 
 def test_health_and_json_rpc(tmp_path):
@@ -15,7 +15,7 @@ def test_health_and_json_rpc(tmp_path):
             ws.send_json({"jsonrpc": "2.0", "id": 1, "method": "system.info", "params": {}})
             response = ws.receive_json()
             assert response["id"] == 1
-            assert response["result"]["name"] == "KoreCode"
+            assert response["result"]["name"] == "Ovi-Agent"
 
 
 def test_rpc_errors_are_structured(tmp_path):
@@ -31,7 +31,7 @@ def test_rpc_errors_are_structured(tmp_path):
 def test_web_bundle_and_origin_guard(tmp_path):
     web_dir = tmp_path / "web"
     web_dir.mkdir()
-    (web_dir / "index.html").write_text("<h1>KoreCode</h1>", encoding="utf-8")
+    (web_dir / "index.html").write_text("<h1>Ovi-Agent</h1>", encoding="utf-8")
     settings = Settings(
         data_dir=tmp_path / "data",
         workspace_dir=tmp_path / "workspace",
@@ -39,10 +39,10 @@ def test_web_bundle_and_origin_guard(tmp_path):
         allowed_origins=("http://localhost:8765",),
     )
     with TestClient(create_app(Application(settings)), base_url="http://localhost:8765") as client:
-        assert "KoreCode" in client.get("/").text
+        assert "Ovi-Agent" in client.get("/").text
         with client.websocket_connect("/rpc", headers={"host": "localhost:8765", "origin": "http://localhost:8765"}) as ws:
             ws.send_json({"jsonrpc": "2.0", "id": 1, "method": "system.info", "params": {}})
-            assert ws.receive_json()["result"]["name"] == "KoreCode"
+            assert ws.receive_json()["result"]["name"] == "Ovi-Agent"
         with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect("/rpc", headers={"host": "localhost:8765", "origin": "https://untrusted.example"}):
                 pass

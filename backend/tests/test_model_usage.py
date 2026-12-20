@@ -1,4 +1,4 @@
-from korecode.agent import _model_usage, _openai_cache_usage
+from ovi_agent.agent import _model_usage, _openai_cache_usage
 
 
 def test_qwen_and_deepseek_compatible_cache_fields():

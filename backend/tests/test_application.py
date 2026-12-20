@@ -5,20 +5,20 @@ from copy import deepcopy
 
 import pytest
 
-from korecode.agent import ModelReply
-from korecode.application import Application, RpcFault
-from korecode.config import Settings
-from korecode.util import dumps, now
+from ovi_agent.agent import ModelReply
+from ovi_agent.application import Application, RpcFault
+from ovi_agent.config import Settings
+from ovi_agent.util import dumps, now
 
 
 @pytest.fixture
 async def app(tmp_path, monkeypatch):
     for name in (
-        "KORECODE_API_KEY",
-        "KORECODE_OPENAI_API_KEY",
-        "KORECODE_QWEN_API_KEY",
-        "KORECODE_DEEPSEEK_API_KEY",
-        "KORECODE_ANTHROPIC_API_KEY",
+        "OVI_AGENT_API_KEY",
+        "OVI_AGENT_OPENAI_API_KEY",
+        "OVI_AGENT_QWEN_API_KEY",
+        "OVI_AGENT_DEEPSEEK_API_KEY",
+        "OVI_AGENT_ANTHROPIC_API_KEY",
     ):
         monkeypatch.delenv(name, raising=False)
     settings = Settings(data_dir=tmp_path / "data", workspace_dir=tmp_path / "workspace", user_skills_dir=tmp_path / "user-skills", api_key="")
@@ -169,7 +169,7 @@ async def test_model_requests_are_durable_and_tool_activation_survives_checkpoin
     async def no_post_run(*_args):
         return None
 
-    monkeypatch.setattr("korecode.application.ModelClient.complete", fake_complete)
+    monkeypatch.setattr("ovi_agent.application.ModelClient.complete", fake_complete)
     monkeypatch.setattr(app, "_post_run", no_post_run)
     await app._execute_run(run)
     checkpoint = await app.checkpoints.get(run["id"])
@@ -184,7 +184,7 @@ async def test_model_requests_are_durable_and_tool_activation_survives_checkpoin
 async def test_model_test_never_sends_saved_key_to_custom_endpoint(app, monkeypatch):
     async def unexpected_complete(*_args, **_kwargs):
         pytest.fail("custom endpoint received saved key")
-    monkeypatch.setattr("korecode.application.ModelClient.complete", unexpected_complete)
+    monkeypatch.setattr("ovi_agent.application.ModelClient.complete", unexpected_complete)
     monkeypatch.setattr(app.secrets, "get", lambda provider: "saved-secret")
     blocked = await app.model_settings_test({
         "provider": "qwen", "model": "qwen-test", "base_url": "https://api.example.invalid/v1",
@@ -263,7 +263,7 @@ async def test_artifact_list_filters_run_before_limit(app):
 async def test_data_is_created_only_under_new_namespace(app, tmp_path):
     await app.conversation_create({})
     assert app.settings.database.is_file()
-    assert ".korecode" not in str(tmp_path) or app.settings.data_dir == tmp_path / "data"
+    assert ".ovi-agent" not in str(tmp_path) or app.settings.data_dir == tmp_path / "data"
     assert not (tmp_path / ".vesta").exists()
 
 
@@ -446,7 +446,7 @@ async def test_run_injects_only_recalled_memory_cues(app, monkeypatch):
     async def no_post_run(*_args):
         return None
 
-    monkeypatch.setattr("korecode.application.ModelClient.complete", fake_complete)
+    monkeypatch.setattr("ovi_agent.application.ModelClient.complete", fake_complete)
     monkeypatch.setattr(app, "_post_run", no_post_run)
     conversation = (await app.conversation_create({}))["conversation"]
     await app._add_message(conversation["id"], {"role": "user", "content": "Python formatting"})

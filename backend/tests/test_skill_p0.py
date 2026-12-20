@@ -6,12 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from korecode.agent import ModelReply
-from korecode.skill_analysis import attribution, diagnose, release_checks, trigger
-from korecode.skill_rsi import decision
-from korecode.skill_trials import Case, Suite, TrialRunner, compare
+from ovi_agent.agent import ModelReply
+from ovi_agent.skill_analysis import attribution, diagnose, release_checks, trigger
+from ovi_agent.skill_rsi import decision
+from ovi_agent.skill_trials import Case, Suite, TrialRunner, compare
 
-DOCKER = pytest.mark.skipif(os.getenv("KORECODE_TEST_RSI_DOCKER") != "1", reason="opt-in container integration")
+DOCKER = pytest.mark.skipif(os.getenv("OVI_AGENT_TEST_RSI_DOCKER") != "1", reason="opt-in container integration")
 
 
 @pytest.mark.parametrize("engine", ["runtime", pytest.param("docker", marks=DOCKER)])

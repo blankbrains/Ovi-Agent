@@ -220,7 +220,7 @@ export default function SkillExperiment({candidates, installed, refresh, labels}
       </select>
       {target.startsWith('name:') && <UsageFeedback key={target} name={target.slice(5)} started={id => {setSelected(id); void list.refetch()}}/>}
       <select aria-label="手动评测环境" value={engine} onChange={e => setEngine(e.target.value)}>
-        <option value="runtime">本地 Runtime · 独立工作区</option><option value="docker">断网 Docker · 需 korecode:rsi 镜像</option><option value="fixture">内存模拟</option>
+        <option value="runtime">本地 Runtime · 独立工作区</option><option value="docker">断网 Docker · 需 ovi-agent:rsi 镜像</option><option value="fixture">内存模拟</option>
       </select>
       <small>小样本示例用于试运行。发布要求至少 8 个留出任务、每题 2 次，并通过统计和成本检查。默认评估所有可重放修改组合。</small>
       <textarea aria-label="评测集 JSON" value={suite} placeholder="粘贴脱敏的评测集 JSON，至少 2 个开发任务和 3 个留出任务" onChange={event => setSuite(event.target.value)}/>

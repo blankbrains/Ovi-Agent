@@ -227,7 +227,7 @@ class Application:
             "json_extract(matcher_json, '$.version') IS NULL OR json_extract(matcher_json, '$.version')!=2"
         )
         return {
-            "name": "KoreCode",
+            "name": "Ovi-Agent",
             "version": "0.1.0",
             "provider": self.settings.provider,
             "model": self.settings.model,
@@ -1151,7 +1151,7 @@ class Application:
     @staticmethod
     def _system_prompt(mode: str) -> str:
         common = (
-            "You are KoreCode, a reliable local AI agent. Work toward the user's actual result, use tools when useful, "
+            "You are Ovi-Agent, a reliable local AI agent. Work toward the user's actual result, use tools when useful, "
             "keep durable task state current, publish deliverables, and never claim an action succeeded without evidence. "
             "Use tool_catalog to discover and activate optional capabilities before calling them."
         )
@@ -2337,7 +2337,7 @@ class Application:
         try:
             source = plan["source_path"]
             if plan["requires_download"]:
-                temporary_root = Path(tempfile.mkdtemp(prefix="korecode-import-", dir=self.settings.data_dir))
+                temporary_root = Path(tempfile.mkdtemp(prefix="ovi-agent-import-", dir=self.settings.data_dir))
                 checkout = temporary_root / "repository"
                 process = await asyncio.create_subprocess_exec(
                     "git",

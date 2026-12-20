@@ -5,10 +5,10 @@ from dataclasses import replace
 
 import pytest
 
-from korecode.agent import ToolExecutor
-from korecode.benchmark import docker_command
-from korecode.benchmark_worker import collect_patch, prepare_featurebench, task_prompt
-from korecode.config import Settings
+from ovi_agent.agent import ToolExecutor
+from ovi_agent.benchmark import docker_command
+from ovi_agent.benchmark_worker import collect_patch, prepare_featurebench, task_prompt
+from ovi_agent.config import Settings
 
 
 def benchmark_executor(tmp_path, *, benchmark=True):
@@ -47,7 +47,7 @@ def test_benchmark_prompt_targets_local_code_without_hidden_solution(tmp_path):
 
 
 async def test_empty_patch_is_not_reported_as_success(tmp_path, monkeypatch):
-    import korecode.benchmark_worker as worker
+    import ovi_agent.benchmark_worker as worker
 
     class FakeApplication:
         def __init__(self, settings):
@@ -65,7 +65,7 @@ async def test_empty_patch_is_not_reported_as_success(tmp_path, monkeypatch):
         async def conversation_send(self, params):
             return {"result": {"stop_reason": "completed"}}
 
-    monkeypatch.setenv("KORECODE_WORKSPACE_DIR", str(tmp_path))
+    monkeypatch.setenv("OVI_AGENT_WORKSPACE_DIR", str(tmp_path))
     monkeypatch.setattr(worker, "Application", FakeApplication)
     monkeypatch.setattr(worker, "prepare", lambda *args: None)
     monkeypatch.setattr(worker, "collect_patch", lambda *args: "")
@@ -88,12 +88,12 @@ def test_collect_patch_includes_tracked_and_new_files(tmp_path):
 
 
 def test_featurebench_uses_official_task_image(monkeypatch):
-    monkeypatch.setenv("KORECODE_API_KEY", "secret")
+    monkeypatch.setenv("OVI_AGENT_API_KEY", "secret")
     command = docker_command("featurebench", {"image_name": "official/task:1"}, "unused")
     assert "official/task:1" in command
     assert "unused" not in command
     assert "secret" not in command
-    assert "KORECODE_BENCHMARK_CONTAINER=true" in command
+    assert "OVI_AGENT_BENCHMARK_CONTAINER=true" in command
 
 
 def test_featurebench_level_two_starts_from_clean_workspace(tmp_path):

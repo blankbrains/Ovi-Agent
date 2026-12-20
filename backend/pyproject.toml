@@ -1,5 +1,5 @@
 [project]
-name = "korecode"
+name = "ovi-agent"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
@@ -9,8 +9,8 @@ dependencies = [
 ]
 
 [project.scripts]
-korecode = "korecode.cli:main"
-korecode-host = "korecode.server:main"
+ovi-agent = "ovi_agent.cli:main"
+ovi-agent-host = "ovi_agent.server:main"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

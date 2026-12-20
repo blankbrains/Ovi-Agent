@@ -1,23 +1,23 @@
 services:
-  korecode:
+  ovi_agent:
     build: .
     ports:
       - "127.0.0.1:8765:8765"
     environment:
-      KORECODE_PROVIDER: ${KORECODE_PROVIDER:-openai}
-      KORECODE_MODEL: ${KORECODE_MODEL:-gpt-4.1-mini}
-      KORECODE_API_KEY: ${KORECODE_API_KEY:-}
-      KORECODE_BASE_URL: ${KORECODE_BASE_URL:-https://api.openai.com/v1}
-      KORECODE_MEMORY_EMBEDDING_MODEL: ${KORECODE_MEMORY_EMBEDDING_MODEL:-}
-      KORECODE_MEMORY_EMBEDDING_BASE_URL: ${KORECODE_MEMORY_EMBEDDING_BASE_URL:-https://api.openai.com/v1}
-      KORECODE_MEMORY_EMBEDDING_API_KEY: ${KORECODE_MEMORY_EMBEDDING_API_KEY:-}
+      OVI_AGENT_PROVIDER: ${OVI_AGENT_PROVIDER:-openai}
+      OVI_AGENT_MODEL: ${OVI_AGENT_MODEL:-gpt-4.1-mini}
+      OVI_AGENT_API_KEY: ${OVI_AGENT_API_KEY:-}
+      OVI_AGENT_BASE_URL: ${OVI_AGENT_BASE_URL:-https://api.openai.com/v1}
+      OVI_AGENT_MEMORY_EMBEDDING_MODEL: ${OVI_AGENT_MEMORY_EMBEDDING_MODEL:-}
+      OVI_AGENT_MEMORY_EMBEDDING_BASE_URL: ${OVI_AGENT_MEMORY_EMBEDDING_BASE_URL:-https://api.openai.com/v1}
+      OVI_AGENT_MEMORY_EMBEDDING_API_KEY: ${OVI_AGENT_MEMORY_EMBEDDING_API_KEY:-}
     volumes:
-      - korecode_data:/var/lib/korecode/data
-      - korecode_workspace:/var/lib/korecode/workspace
-      - korecode_skills:/var/lib/korecode/skills
+      - ovi-agent-data:/var/lib/ovi-agent/data
+      - ovi-agent-workspace:/var/lib/ovi-agent/workspace
+      - ovi-agent-skills:/var/lib/ovi-agent/skills
     restart: unless-stopped
 
 volumes:
-  korecode_data:
-  korecode_workspace:
-  korecode_skills:
+  ovi-agent-data:
+  ovi-agent-workspace:
+  ovi-agent-skills:
