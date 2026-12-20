@@ -1,8 +1,17 @@
-"""Render docs/PROJECT_GUIDE.md into a standalone static HTML page (docs/index.html).
+"""Build the Ovi-Agent documentation site under docs/.
 
-The page is self-contained (inline CSS/JS, no external requests) and references the
-diagram SVGs with relative paths (diagrams/*.svg), so it can be served directly by
-GitHub Pages from the /docs folder.
+Layout (served by GitHub Pages from /docs on main):
+
+    docs/index.html          landing page with a version switcher
+    docs/python/index.html   Python edition, rendered from docs/PROJECT_GUIDE.md
+    docs/java/index.html     Java edition, rendered from docs/java/PROJECT_GUIDE.md
+                             (placeholder page when that file does not exist yet)
+    docs/diagrams/*.svg      shared diagram assets (referenced as ../diagrams/...)
+
+Everything is self-contained: inline CSS/JS, no external requests.
+Run with no arguments to rebuild every page:
+
+    python scripts/build_docs_site.py
 """
 from __future__ import annotations
 
@@ -13,8 +22,28 @@ from pathlib import Path
 import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
-DOC = ROOT / "docs" / "PROJECT_GUIDE.md"
-OUT = ROOT / "docs" / "index.html"
+DOCS = ROOT / "docs"
+
+VERSIONS = [
+    {
+        "key": "python",
+        "label": "Python 版",
+        "short": "Python",
+        "source": DOCS / "PROJECT_GUIDE.md",
+        "status": "当前实现",
+        "badge": "stable",
+        "desc": "FastAPI + uvicorn + aiosqlite 后端，与现有桌面端配套，功能完整。",
+    },
+    {
+        "key": "java",
+        "label": "Java 版",
+        "short": "Java",
+        "source": DOCS / "java" / "PROJECT_GUIDE.md",
+        "status": "移植中",
+        "badge": "wip",
+        "desc": "Java 21 后端移植版本，保持 JSON-RPC 2.0 / 68 个方法 / SQLite schema v6 契约 1:1 兼容。",
+    },
+]
 
 
 def slug(text: str, separator: str = "-") -> str:
@@ -24,6 +53,21 @@ def slug(text: str, separator: str = "-") -> str:
     return value.replace(" ", separator)
 
 
+def strip_inline_toc(source: str) -> str:
+    """The site has a sticky sidebar TOC, so drop the in-document '## 目录' block."""
+    text = source
+    start = text.find("## 目录")
+    if start == -1:
+        return text
+    end = text.find("\n---", start)
+    if end == -1:
+        return text
+    return text[:start] + text[end:]
+
+
+# --------------------------------------------------------------------------- #
+# CSS
+# --------------------------------------------------------------------------- #
 CSS = """
 :root{
   --bg:#ffffff; --bg-soft:#f7f9fc; --ink:#0f172a; --muted:#5b6b82; --line:#e6ecf5;
@@ -44,7 +88,8 @@ a:hover{text-decoration:underline}
   padding:12px 26px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--line);
 }
-.topbar .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.2px}
+.topbar .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.2px;color:var(--ink)}
+.topbar .brand:hover{text-decoration:none}
 .topbar .dot{width:22px;height:22px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 4px 10px rgba(37,99,235,.28)}
 .topbar .tag{font-size:12px;color:var(--muted);font-weight:500;margin-left:2px}
 .topbar .spacer{flex:1}
@@ -52,6 +97,14 @@ a:hover{text-decoration:underline}
   font-size:12.5px;color:#334155;border:1px solid var(--line);border-radius:999px;
   padding:5px 12px;background:#fff;
 }
+.topbar .gh:hover{text-decoration:none;background:var(--bg-soft)}
+/* version switcher */
+.versions{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px;background:#fff}
+.versions a{
+  font-size:12.5px;font-weight:600;color:#5b6b82;padding:4px 13px;border-radius:999px;line-height:1.5;
+}
+.versions a:hover{text-decoration:none;color:#1d4ed8;background:#eff6ff}
+.versions a.active{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;box-shadow:0 3px 8px rgba(37,99,235,.25)}
 /* layout */
 .layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:0;align-items:start}
 .sidebar{
@@ -119,14 +172,68 @@ tbody tr:last-child td{border-bottom:0}
 }
 .totop.show{display:block}
 .totop:hover{background:var(--bg-soft)}
-.footnote{color:var(--muted);font-size:12.5px}
+/* landing page */
+.landing{max-width:980px;margin:0 auto;padding:64px 28px 90px}
+.landing .hero{text-align:center;margin-bottom:46px}
+.landing .hero .logo{
+  width:64px;height:64px;border-radius:20px;margin:0 auto 20px;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 14px 30px rgba(37,99,235,.28);
+}
+.landing h1{font-size:38px;line-height:1.2;margin:0 0 12px;letter-spacing:-.8px}
+.landing .sub{font-size:16px;color:var(--muted);max-width:640px;margin:0 auto;line-height:1.7}
+.landing .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.landing .chip{
+  font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg-soft);color:#475569;
+}
+.landing .cards{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.vcard{
+  display:block;border:1px solid var(--line);border-radius:20px;padding:26px 26px 22px;
+  background:#fff;box-shadow:0 8px 26px rgba(15,23,42,.07);color:var(--ink);
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.vcard:hover{text-decoration:none;transform:translateY(-3px);box-shadow:0 16px 38px rgba(15,23,42,.12);border-color:#c7d7f5}
+.vcard .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.vcard .name{font-size:20px;font-weight:800;letter-spacing:-.2px}
+.vcard .badge{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-left:auto}
+.badge.stable{background:#e6f7ef;color:#0b7a52;border:1px solid #b7e5cf}
+.badge.wip{background:#fff4e0;color:#b45309;border:1px solid #f6d6a6}
+.vcard .desc{font-size:14px;color:#5b6b82;line-height:1.7;margin:0 0 14px;min-height:48px}
+.vcard .go{font-size:13px;font-weight:700;color:var(--blue)}
+.landing .foot{margin-top:44px;text-align:center;color:#94a3b8;font-size:12.5px;line-height:1.9}
+.landing .foot code{font-size:.92em}
+/* placeholder page */
+.placeholder{max-width:760px;margin:0 auto;padding:72px 28px 100px;text-align:center}
+.placeholder .logo{
+  width:64px;height:64px;border-radius:20px;margin:0 auto 22px;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 14px 30px rgba(37,99,235,.28);
+}
+.placeholder h1{font-size:30px;margin:0 0 12px;letter-spacing:-.4px}
+.placeholder p{color:var(--muted);line-height:1.8}
+.placeholder .box{
+  margin:28px auto 0;max-width:600px;text-align:left;background:var(--bg-soft);
+  border:1px solid var(--line);border-radius:16px;padding:20px 24px;font-size:14px;color:#475569;
+}
+.placeholder .box b{color:#1f2937}
+.placeholder .box ul{margin:10px 0 0;padding-left:20px}
+.placeholder .box li{margin:6px 0}
+.placeholder .note{margin-top:12px;color:#94a3b8;font-size:12.5px}
+.placeholder .btns{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.placeholder .btn{
+  font-size:13.5px;font-weight:600;padding:9px 20px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:#334155;
+}
+.placeholder .btn.primary{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-color:transparent}
+.placeholder .btn:hover{text-decoration:none;box-shadow:0 6px 16px rgba(15,23,42,.12)}
 @media (max-width:1000px){
   .layout{grid-template-columns:1fr}
   .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
   .content{padding:24px 18px 72px}
+  .landing .cards{grid-template-columns:1fr}
+  .landing h1{font-size:30px}
 }
 @media print{
-  .topbar,.sidebar,.totop{display:none}
+  .topbar,.sidebar,.totop,.versions{display:none}
   .layout{display:block}
   .content{max-width:none;padding:0}
   pre{white-space:pre-wrap}
@@ -159,29 +266,45 @@ JS = """
   }, { rootMargin: '-70px 0px -76% 0px', threshold: 0 });
   heads.forEach(function(h){ io.observe(h); });
   var btn = document.querySelector('.totop');
-  window.addEventListener('scroll', function(){
-    btn.classList.toggle('show', window.scrollY > 600);
-  });
-  btn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  if (btn) {
+    window.addEventListener('scroll', function(){
+      btn.classList.toggle('show', window.scrollY > 600);
+    });
+    btn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  }
 })();
 """
 
 
-def strip_inline_toc(source: str) -> str:
-    """The site has a sticky sidebar TOC, so drop the in-document '## 目录' block."""
-    text = source
-    marker = "## 目录"
-    start = text.find(marker)
-    if start == -1:
-        return text
-    end = text.find("\n---", start)
-    if end == -1:
-        return text
-    return text[:start] + text[end:]
+# --------------------------------------------------------------------------- #
+# shared pieces
+# --------------------------------------------------------------------------- #
+def version_switcher(active: str, prefix: str) -> str:
+    """Version pills; `prefix` is '' on the landing page and '../' inside a version."""
+    links = []
+    for item in VERSIONS:
+        cls = "active" if item["key"] == active else ""
+        links.append(f'<a class="{cls}" href="{prefix}{item["key"]}/">{item["short"]}</a>')
+    return '<div class="versions">' + "".join(links) + "</div>"
 
 
-def main() -> int:
-    source = DOC.read_text(encoding="utf-8")
+def topbar(subtitle: str, active: str, prefix: str) -> str:
+    return (
+        '<header class="topbar">\n'
+        f'  <a class="brand" href="{prefix}" title="返回版本选择"><span class="dot"></span>Ovi-Agent'
+        f'<span class="tag">{subtitle}</span></a>\n'
+        '  <div class="spacer"></div>\n'
+        f'  {version_switcher(active, prefix)}\n'
+        '  <a class="gh" target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">GitHub 仓库</a>\n'
+        '</header>\n'
+    )
+
+
+# --------------------------------------------------------------------------- #
+# pages
+# --------------------------------------------------------------------------- #
+def render_doc(version: dict) -> str:
+    source = version["source"].read_text(encoding="utf-8")
     source = strip_inline_toc(source)
     md = markdown.Markdown(
         extensions=["extra", "toc", "sane_lists"],
@@ -192,30 +315,30 @@ def main() -> int:
     body = md.convert(source)
     toc_html = md.toc
 
-    # Turn the caption paragraphs ("<p><em>图：...</em></p>") into styled captions.
+    # caption paragraphs -> styled captions
     body = re.sub(
         r"<p>\s*<em>(图[：:].*?)</em>\s*</p>",
         lambda m: f'<p class="caption">{m.group(1)}</p>',
         body,
     )
-    # Open external links in a new tab.
+    # shared diagrams live one level up: diagrams/x.svg -> ../diagrams/x.svg
+    body = body.replace('src="diagrams/', 'src="../diagrams/')
+    body = body.replace('href="diagrams/', 'href="../diagrams/')
+    # external links open in a new tab
     body = body.replace('href="https://github.com/', 'target="_blank" rel="noopener" href="https://github.com/')
 
-    page = f"""<!doctype html>
+    title = f'Ovi-Agent 项目文档 · {version["label"]}'
+    return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ovi-Agent 项目文档 · 长任务自进化桌面 AI Agent Harness</title>
-<meta name="description" content="Ovi-Agent：从零实现的长任务本地 AI Agent Harness（Electron + Python Host + JSON-RPC，检查点/恢复、审批、记忆、MCP、Skill RSI）。">
+<title>{title}</title>
+<meta name="description" content="Ovi-Agent：从零实现的长任务本地 AI Agent Harness（{version["label"]}）。">
 <style>{CSS}</style>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="dot"></span>Ovi-Agent<span class="tag">长任务自进化桌面 AI Agent Harness</span></div>
-  <div class="spacer"></div>
-  <a class="gh" target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">GitHub 仓库</a>
-</header>
+{topbar(version["label"], version["key"], "../")}
 <div class="layout">
   <aside class="sidebar" aria-label="文档目录">
     <h4>目录</h4>
@@ -230,8 +353,113 @@ def main() -> int:
 </body>
 </html>
 """
-    OUT.write_text(page, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size} bytes), toc entries: {toc_html.count('<a ')}")
+
+
+def render_placeholder(version: dict) -> str:
+    other = next(v for v in VERSIONS if v["key"] != version["key"])
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovi-Agent 项目文档 · {version["label"]}（{version["status"]}）</title>
+<meta name="description" content="Ovi-Agent {version["label"]} 文档：{version["status"]}。">
+<style>{CSS}</style>
+</head>
+<body>
+{topbar(version["label"], version["key"], "../")}
+<div class="placeholder">
+  <div class="logo"></div>
+  <h1>{version["label"]} · 文档{version["status"]}</h1>
+  <p>{version["desc"]}</p>
+  <div class="box">
+    <b>这个版本会包含什么</b>
+    <ul>
+      <li>Java 后端（<code>backend-java/</code>）与 Python 版 1:1 兼容的对外契约说明</li>
+      <li>模块架构图、启动方式与配置（<code>OVI_AGENT_*</code> 环境变量）</li>
+      <li>与桌面端联调、测试与验收记录</li>
+    </ul>
+    <div class="note">
+      文档源文件：<code>docs/java/PROJECT_GUIDE.md</code>；该文件存在后重新运行
+      <code>scripts/build_docs_site.py</code>，本页会自动替换为正式文档。
+    </div>
+  </div>
+  <div class="btns">
+    <a class="btn primary" href="../{other["key"]}/">查看 {other["label"]}文档</a>
+    <a class="btn" href="../">返回版本选择</a>
+  </div>
+</div>
+</body>
+</html>
+"""
+
+
+def render_landing() -> str:
+    cards = []
+    for item in VERSIONS:
+        has_doc = item["source"].is_file()
+        badge = f'<span class="badge {item["badge"]}">{item["status"]}</span>'
+        go = "查看文档 →" if has_doc else "查看占位页 →"
+        cards.append(
+            f'<a class="vcard" href="{item["key"]}/">'
+            f'<div class="head"><span class="name">{item["label"]}</span>{badge}</div>'
+            f'<p class="desc">{item["desc"]}</p>'
+            f'<div class="go">{go}</div>'
+            f'</a>'
+        )
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovi-Agent 项目文档</title>
+<meta name="description" content="Ovi-Agent 文档：Python 版与 Java 版，同一地址切换查看。">
+<style>{CSS}</style>
+</head>
+<body>
+{topbar("项目文档", "", "")}
+<div class="landing">
+  <div class="hero">
+    <div class="logo"></div>
+    <h1>Ovi-Agent 项目文档</h1>
+    <p class="sub">从零实现的长任务本地 AI Agent Harness —— Electron 桌面工作台 + 本地 Host，覆盖 Run 生命周期、检查点恢复、上下文治理、审批沙箱、记忆与 Skill 自进化。</p>
+    <div class="chips">
+      <span class="chip">长任务可靠性</span>
+      <span class="chip">JSON-RPC 2.0</span>
+      <span class="chip">检查点 / 恢复</span>
+      <span class="chip">审批 / 沙箱</span>
+      <span class="chip">记忆 / MCP / Skill RSI</span>
+    </div>
+  </div>
+  <div class="cards">
+    {"".join(cards)}
+  </div>
+  <div class="foot">
+    同一地址切换版本：<code>/python/</code> 与 <code>/java/</code> ｜ 图表资源 <code>/diagrams/</code> 两版共用<br>
+    <a target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">源码仓库</a>
+  </div>
+</div>
+</body>
+</html>
+"""
+
+
+def write_page(path: Path, html: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(html, encoding="utf-8", newline="\n")
+    print(f"wrote {path.relative_to(ROOT)} ({path.stat().st_size} bytes)")
+
+
+def main() -> int:
+    # landing page with version switcher
+    write_page(DOCS / "index.html", render_landing())
+    # one page per version
+    for version in VERSIONS:
+        if version["source"].is_file():
+            html = render_doc(version)
+        else:
+            html = render_placeholder(version)
+        write_page(DOCS / version["key"] / "index.html", html)
     return 0
 
 

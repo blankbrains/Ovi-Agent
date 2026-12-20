@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovi-Agent 项目文档 · Python 版</title>
+<meta name="description" content="Ovi-Agent：从零实现的长任务本地 AI Agent Harness（Python 版）。">
+<style>
+:root{
+  --bg:#ffffff; --bg-soft:#f7f9fc; --ink:#0f172a; --muted:#5b6b82; --line:#e6ecf5;
+  --blue:#2563eb; --blue-soft:#eaf2fe; --code-bg:#f1f5f9; --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:78px}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  font-size:15.5px;line-height:1.78;-webkit-font-smoothing:antialiased;
+}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+/* top bar */
+.topbar{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;
+  padding:12px 26px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.topbar .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:.2px;color:var(--ink)}
+.topbar .brand:hover{text-decoration:none}
+.topbar .dot{width:22px;height:22px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 4px 10px rgba(37,99,235,.28)}
+.topbar .tag{font-size:12px;color:var(--muted);font-weight:500;margin-left:2px}
+.topbar .spacer{flex:1}
+.topbar .gh{
+  font-size:12.5px;color:#334155;border:1px solid var(--line);border-radius:999px;
+  padding:5px 12px;background:#fff;
+}
+.topbar .gh:hover{text-decoration:none;background:var(--bg-soft)}
+/* version switcher */
+.versions{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px;background:#fff}
+.versions a{
+  font-size:12.5px;font-weight:600;color:#5b6b82;padding:4px 13px;border-radius:999px;line-height:1.5;
+}
+.versions a:hover{text-decoration:none;color:#1d4ed8;background:#eff6ff}
+.versions a.active{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;box-shadow:0 3px 8px rgba(37,99,235,.25)}
+/* layout */
+.layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:0;align-items:start}
+.sidebar{
+  position:sticky;top:69px;height:calc(100vh - 69px);overflow-y:auto;
+  background:var(--bg-soft);border-right:1px solid var(--line);padding:18px 14px 40px 20px;
+}
+.sidebar h4{margin:4px 0 10px;font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.sidebar ul{margin:0;padding:0;list-style:none}
+.sidebar > div > ul > li > a{display:block;padding:5px 8px;border-radius:8px;font-size:13.5px;color:#1f2937;font-weight:600;margin:2px 0}
+.sidebar ul ul{margin:0 0 6px 10px;padding-left:8px;border-left:1px solid var(--line)}
+.sidebar ul ul a{display:block;padding:3px 8px;border-radius:8px;font-size:12.5px;color:#5b6b82;font-weight:400;line-height:1.5}
+.sidebar a:hover{background:#e9f1fe;text-decoration:none}
+.sidebar a.active{background:#e3eefe;color:#1d4ed8}
+.content{max-width:1120px;padding:34px 46px 100px;margin:0 auto;min-width:0}
+/* typography */
+.content h1{font-size:30px;line-height:1.3;margin:6px 0 6px;letter-spacing:-.4px}
+.content blockquote{
+  margin:16px 0 26px;padding:12px 16px;background:var(--bg-soft);
+  border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;color:#475569;font-size:14px;
+}
+.content blockquote p{margin:4px 0}
+.content h2{
+  font-size:23px;margin:46px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
+  letter-spacing:-.2px;
+}
+.content h3{font-size:17.5px;margin:30px 0 10px;color:#1e293b}
+.content h4{font-size:15px;margin:22px 0 8px;color:#334155}
+.content p{margin:10px 0}
+.content ul,.content ol{padding-left:24px;margin:10px 0}
+.content li{margin:5px 0}
+.content li>p{margin:4px 0}
+.content hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+/* inline code + code blocks */
+code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:.88em;background:var(--code-bg);color:#0f172a;padding:1.5px 6px;border-radius:6px;
+  border:1px solid #e2e8f0;
+}
+pre{
+  background:#0f172a;color:#e2e8f0;padding:16px 18px;border-radius:12px;overflow-x:auto;
+  border:1px solid #1e293b;margin:14px 0;
+}
+pre code{background:transparent;border:0;color:inherit;padding:0;font-size:12.8px;line-height:1.65}
+/* tables */
+table{
+  width:100%;border-collapse:separate;border-spacing:0;margin:16px 0;font-size:13.5px;
+  border:1px solid var(--line);border-radius:12px;overflow:hidden;
+}
+thead th{background:var(--bg-soft);text-align:left;font-weight:700;color:#0f172a}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.62}
+tbody tr:nth-child(even) td{background:#fbfcfe}
+tbody tr:last-child td{border-bottom:0}
+/* images + captions */
+.content img{
+  display:block;max-width:100%;height:auto;margin:18px auto 6px;
+  border:1px solid var(--line);border-radius:14px;background:#fff;
+  box-shadow:0 6px 22px rgba(15,23,42,.08);
+}
+.content p.caption{text-align:center;font-size:12.5px;color:var(--muted);margin:0 0 20px}
+/* misc */
+.totop{
+  position:fixed;right:22px;bottom:22px;z-index:60;width:40px;height:40px;border-radius:12px;
+  border:1px solid var(--line);background:#fff;color:#334155;cursor:pointer;font-size:16px;
+  box-shadow:0 6px 18px rgba(15,23,42,.12);display:none;
+}
+.totop.show{display:block}
+.totop:hover{background:var(--bg-soft)}
+/* landing page */
+.landing{max-width:980px;margin:0 auto;padding:64px 28px 90px}
+.landing .hero{text-align:center;margin-bottom:46px}
+.landing .hero .logo{
+  width:64px;height:64px;border-radius:20px;margin:0 auto 20px;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 14px 30px rgba(37,99,235,.28);
+}
+.landing h1{font-size:38px;line-height:1.2;margin:0 0 12px;letter-spacing:-.8px}
+.landing .sub{font-size:16px;color:var(--muted);max-width:640px;margin:0 auto;line-height:1.7}
+.landing .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.landing .chip{
+  font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg-soft);color:#475569;
+}
+.landing .cards{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.vcard{
+  display:block;border:1px solid var(--line);border-radius:20px;padding:26px 26px 22px;
+  background:#fff;box-shadow:0 8px 26px rgba(15,23,42,.07);color:var(--ink);
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.vcard:hover{text-decoration:none;transform:translateY(-3px);box-shadow:0 16px 38px rgba(15,23,42,.12);border-color:#c7d7f5}
+.vcard .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.vcard .name{font-size:20px;font-weight:800;letter-spacing:-.2px}
+.vcard .badge{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-left:auto}
+.badge.stable{background:#e6f7ef;color:#0b7a52;border:1px solid #b7e5cf}
+.badge.wip{background:#fff4e0;color:#b45309;border:1px solid #f6d6a6}
+.vcard .desc{font-size:14px;color:#5b6b82;line-height:1.7;margin:0 0 14px;min-height:48px}
+.vcard .go{font-size:13px;font-weight:700;color:var(--blue)}
+.landing .foot{margin-top:44px;text-align:center;color:#94a3b8;font-size:12.5px;line-height:1.9}
+.landing .foot code{font-size:.92em}
+/* placeholder page */
+.placeholder{max-width:760px;margin:0 auto;padding:72px 28px 100px;text-align:center}
+.placeholder .logo{
+  width:64px;height:64px;border-radius:20px;margin:0 auto 22px;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 14px 30px rgba(37,99,235,.28);
+}
+.placeholder h1{font-size:30px;margin:0 0 12px;letter-spacing:-.4px}
+.placeholder p{color:var(--muted);line-height:1.8}
+.placeholder .box{
+  margin:28px auto 0;max-width:600px;text-align:left;background:var(--bg-soft);
+  border:1px solid var(--line);border-radius:16px;padding:20px 24px;font-size:14px;color:#475569;
+}
+.placeholder .box b{color:#1f2937}
+.placeholder .box ul{margin:10px 0 0;padding-left:20px}
+.placeholder .box li{margin:6px 0}
+.placeholder .note{margin-top:12px;color:#94a3b8;font-size:12.5px}
+.placeholder .btns{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.placeholder .btn{
+  font-size:13.5px;font-weight:600;padding:9px 20px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:#334155;
+}
+.placeholder .btn.primary{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-color:transparent}
+.placeholder .btn:hover{text-decoration:none;box-shadow:0 6px 16px rgba(15,23,42,.12)}
+@media (max-width:1000px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .content{padding:24px 18px 72px}
+  .landing .cards{grid-template-columns:1fr}
+  .landing h1{font-size:30px}
+}
+@media print{
+  .topbar,.sidebar,.totop,.versions{display:none}
+  .layout{display:block}
+  .content{max-width:none;padding:0}
+  pre{white-space:pre-wrap}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="../" title="返回版本选择"><span class="dot"></span>Ovi-Agent<span class="tag">Python 版</span></a>
+  <div class="spacer"></div>
+  <div class="versions"><a class="active" href="../python/">Python</a><a class="" href="../java/">Java</a></div>
+  <a class="gh" target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">GitHub 仓库</a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="文档目录">
+    <h4>目录</h4>
+    <div class="toc">
+<ul>
+<li><a href="#一项目简介与简历写法">一、项目简介与简历写法</a><ul>
+<li><a href="#11-项目简介">1.1 项目简介</a></li>
+<li><a href="#12-项目亮点">1.2 项目亮点</a></li>
+<li><a href="#13-简历写法">1.3 简历写法</a></li>
+</ul>
+</li>
+<li><a href="#二前置知识">二、前置知识</a></li>
+<li><a href="#三需求背景与项目定位">三、需求背景与项目定位</a></li>
+<li><a href="#四核心业务流程">四、核心业务流程</a><ul>
+<li><a href="#41-一次普通-coding-run">4.1 一次普通 Coding Run</a></li>
+<li><a href="#42-计划模式">4.2 计划模式</a></li>
+<li><a href="#43-中断与恢复">4.3 中断与恢复</a></li>
+<li><a href="#44-自动化与桌面操作分支">4.4 自动化与桌面操作分支</a></li>
+</ul>
+</li>
+<li><a href="#五技术栈">五、技术栈</a></li>
+<li><a href="#六系统架构">六、系统架构</a></li>
+<li><a href="#七agent-runtime-与-agent-loop">七、Agent Runtime 与 Agent Loop</a><ul>
+<li><a href="#1-run-怎么开始的">1. Run 怎么开始的</a></li>
+<li><a href="#2-主循环">2. 主循环</a></li>
+<li><a href="#3-模型工具调用">3. 模型工具调用</a></li>
+<li><a href="#4-长任务逐轮整理上下文">4. 长任务逐轮整理上下文</a></li>
+<li><a href="#5-循环约束">5. 循环约束</a></li>
+<li><a href="#6-中断恢复">6. 中断恢复</a></li>
+<li><a href="#7-怎样知道-agent-实际做了什么">7. 怎样知道 Agent 实际做了什么</a></li>
+</ul>
+</li>
+<li><a href="#八agent-harness-设计">八、Agent Harness 设计</a><ul>
+<li><a href="#1-一条用户消息怎么跑起来">1. 一条用户消息怎么跑起来</a></li>
+<li><a href="#2-loop">2. loop</a></li>
+<li><a href="#3-模型调用单独封装">3. 模型调用单独封装</a></li>
+<li><a href="#4-工具不是模型说调用就调用">4. 工具不是模型「说调用就调用」</a></li>
+<li><a href="#5-计划模式">5. 计划模式</a></li>
+<li><a href="#6-审批">6. 审批</a></li>
+<li><a href="#7-工作区和子进程">7. 工作区和子进程</a></li>
+<li><a href="#8-mcp-和电脑操作">8. MCP 和电脑操作</a></li>
+<li><a href="#9-检查点与恢复">9. 检查点与恢复</a></li>
+<li><a href="#10-harness-怎样防止运行无休止地跑">10. Harness 怎样防止运行无休止地跑</a></li>
+<li><a href="#11-为什么还要保存事件trace-和证据">11. 为什么还要保存事件、Trace 和证据</a></li>
+<li><a href="#12-定时任务和运行后处理也使用同一套机制">12. 定时任务和运行后处理也使用同一套机制</a></li>
+</ul>
+</li>
+<li><a href="#九上下文治理与分层记忆">九、上下文治理与分层记忆</a><ul>
+<li><a href="#1-上下文和记忆">1. 上下文和记忆</a></li>
+<li><a href="#2-模型输入">2. 模型输入</a></li>
+<li><a href="#3-输入预算计算">3. 输入预算计算</a></li>
+<li><a href="#4-历史太长压缩">4. 历史太长压缩</a></li>
+<li><a href="#5-为什么每一步都要重新检查">5. 为什么每一步都要重新检查</a></li>
+<li><a href="#6-分层记忆">6. 分层记忆</a></li>
+<li><a href="#7-长期记忆">7. 长期记忆</a></li>
+<li><a href="#8-记忆满了会怎样">8. 记忆满了会怎样</a></li>
+<li><a href="#9-一个例子">9. 一个例子</a></li>
+</ul>
+</li>
+<li><a href="#十长期记忆和任务状态">十、长期记忆和任务状态</a><ul>
+<li><a href="#101-三种不同的记住">10.1 三种不同的「记住」</a></li>
+<li><a href="#102-记忆写入与维护">10.2 记忆写入与维护</a></li>
+<li><a href="#103-任务状态目标步骤与版本">10.3 任务状态：目标、步骤与版本</a></li>
+<li><a href="#104-避免记忆污染">10.4 避免记忆污染</a></li>
+</ul>
+</li>
+<li><a href="#十一agent-范式与计划模式">十一、Agent 范式与计划模式</a><ul>
+<li><a href="#111-agent-范式模型提议host-决策">11.1 Agent 范式：模型提议、Host 决策</a></li>
+<li><a href="#112-普通模式一次-run-的执行闭环">11.2 普通模式：一次 Run 的执行闭环</a></li>
+<li><a href="#113-计划模式先计划再执行">11.3 计划模式：先计划，再执行</a></li>
+<li><a href="#114-两道关口计划确认与工具审批">11.4 两道关口：计划确认与工具审批</a></li>
+<li><a href="#115-实现边界与演进">11.5 实现边界与演进</a></li>
+</ul>
+</li>
+<li><a href="#十二run-状态机检查点与任务恢复">十二、Run 状态机、检查点与任务恢复</a><ul>
+<li><a href="#121-状态与生命周期">12.1 状态与生命周期</a></li>
+<li><a href="#122-检查点中保存什么">12.2 检查点中保存什么</a></li>
+<li><a href="#123-恢复边界">12.3 恢复边界</a></li>
+<li><a href="#124-建议的验证用例">12.4 建议的验证用例</a></li>
+</ul>
+</li>
+<li><a href="#十三工具治理审批与沙箱">十三、工具治理、审批与沙箱</a><ul>
+<li><a href="#131-权限是工具侧的强制判断">13.1 权限是工具侧的强制判断</a></li>
+<li><a href="#132-文件进程和网络">13.2 文件、进程和网络</a></li>
+<li><a href="#133-prompt-injection-的处理原则">13.3 Prompt Injection 的处理原则</a></li>
+</ul>
+</li>
+<li><a href="#十四mcp-与-skill-扩展自进化">十四、MCP 与 Skill 扩展、自进化</a><ul>
+<li><a href="#141-mcp-工具接入">14.1 MCP 工具接入</a></li>
+<li><a href="#142-skill-生命周期">14.2 Skill 生命周期</a></li>
+<li><a href="#143-从执行经验到候选-skill">14.3 从执行经验到候选 Skill</a></li>
+</ul>
+</li>
+<li><a href="#十五自动化证据与交付物">十五、自动化、证据与交付物</a><ul>
+<li><a href="#151-自动化调度">15.1 自动化调度</a></li>
+</ul>
+</li>
+<li><a href="#十六代码阅读顺序">十六、代码阅读顺序</a><ul>
+<li><a href="#1-推荐阅读路线">1. 推荐阅读路线</a></li>
+<li><a href="#2-目录职责">2. 目录职责</a></li>
+</ul>
+</li>
+<li><a href="#十七项目面经">十七、项目面经</a></li>
+<li><a href="#附录架构图索引">附录：架构图索引</a></li>
+</ul>
+</div>
+
+  </aside>
+  <main class="content">
+<h1 id="ovi-agent-长任务自进化桌面-ai-agent-harness">Ovi-Agent 长任务自进化桌面 AI Agent Harness</h1>
+<blockquote>
+<p>本文档面向项目介绍、技术复盘与面试讲解：先回答问题「它是什么、为什么这样设计」，再逐层拆解核心业务流程、架构与实现细节。</p>
+<p>阅读顺序建议：一、二 → 六、七 → 四 → 八~十七。</p>
+<p>全文配 24 张彩色分层架构图（<code>docs/diagrams/*.svg</code>，共 26 处引用），每个模块都有「整体图 + 实现细节图」；图后附文字说明与关键代码位置。目录提供「按模块顺序跳转」与「完整目录」两级导航。</p>
+</blockquote>
+<hr />
+<h2 id="一项目简介与简历写法">一、项目简介与简历写法</h2>
+<h3 id="11-项目简介">1.1 项目简介</h3>
+<p><strong>Ovi-Agent</strong> 是一套从零实现的长任务本地 AI Agent Harness。它不依赖 LangChain 等 Agent 框架，自己实现了一个完整的 Agent 运行时与配套的桌面工作台：</p>
+<ul>
+<li><strong>Electron 桌面端</strong>：对话、任务看板、自动化、审批、交付物、电脑操作、记忆治理、Skill 实验展示等 8 个视图。</li>
+<li><strong>Python Host（FastAPI + WebSocket）</strong>：通过 JSON-RPC 2.0 暴露 68 个方法，承载 Agent 执行循环、审批门、检查点、上下文治理、记忆、工具执行与 MCP。</li>
+<li><strong>长任务可靠执行</strong>：Run 生命周期状态机、检查点、中断/恢复、Token 与模型调用双维度预算、重复调用与停滞守卫、证据存档与完整 Trace。</li>
+<li><strong>记忆与知识治理</strong>：长期记忆、核心记忆、项目 Wiki、Task Spec，全部采用「候选 → 人工审核 → 生效」流程；SQLite + Markdown 双存储，FTS5 关键词召回与可选向量召回融合。</li>
+<li><strong>扩展与自进化</strong>：MCP Server 管理、Skill 安装/版本/恢复，以及「重复成功任务 → Skill 候选 → 人工审核 → 受控 A/B 评测（RSI）→ 发布/回滚」的学习闭环。</li>
+<li><strong>安全边界</strong>：权限持久化规则（HMAC 绑定完整参数与作用域）、macOS Seatbelt 沙箱、SSRF 防护、MCP 工作区约束、Windows Keychain/DPAPI 与 macOS Keychain 密钥存储。</li>
+<li><strong>真实评测与工程基线</strong>：可通过一次性 Docker 容器跑 SWE-bench Verified / FeatureBench，且评测模式下强制锁定本地仓库工具；92 个后端用例（另 1 个跳过）、14 个前端用例、ruff/typecheck/compileall 全绿。</li>
+</ul>
+<p>一句话：<strong>一个把「模型之外的一切」做扎实的 Agent Harness——让 Agent 能长跑、可恢复、可审计、且能从经验中学习。</strong></p>
+<p><img alt="Ovi-Agent 整体架构" src="../diagrams/architecture-overview.svg" /></p>
+<p class="caption">图：Ovi-Agent 整体架构：桌面端 / Host / 执行内核 / Harness 治理层 / 存储 / 外部资源</p>
+<h3 id="12-项目亮点">1.2 项目亮点</h3>
+<ol>
+<li><strong>从零实现 Agent Runtime</strong>：模型客户端兼容 OpenAI Chat Completions / Responses 与 Anthropic Messages 三种协议，流式输出、推理片段、工具调用循环、上下文预算与压缩全部自己实现，无框架黑盒。</li>
+<li><strong>长任务可靠性工程</strong>：Run 状态机（pending / running / completed / failed / cancelled / interrupted）、模型输入边界检查点、恢复时继承消息与用量、预算三级（预警 → 强制收尾 → 硬停）按 token 和模型调用次数双维度控制。</li>
+<li><strong>上下文治理</strong>：每步估算工具声明 + 系统提示 + 历史预算；长工具结果首尾截断保留中间提示；超预算时对旧前缀做滚动摘要（模型总结 + 校验 + 回退），保护工具调用与其结果不被拆散。</li>
+<li><strong>知识治理的「候选制」</strong>：长期记忆、核心记忆、Wiki、Task Spec、Skill 候选都必须经过 5 项人工检查（来源、相关性、适用范围、敏感信息、提示词注入），自动扫描只做预标记，不替代人工。</li>
+<li><strong>人类门控的 Skill RSI</strong>：从重复成功的轨迹提炼 Skill 候选 → 在开发集上单点编辑 A/B → 测试回归集与留出集 → 统计检验（bootstrap CI、符号检验、成本端 Bonferroni）→ 消融与 Shapley 归因 → 人工复核 → 安装/回滚。</li>
+<li><strong>工具治理与安全</strong>：核心工具常驻、可选工具经 <code>tool_catalog</code> 按需激活、Plan 模式白名单、审批门控（once/run/conversation/global）、持久规则 HMAC 绑定完整参数、子进程环境变量白名单与 Seatbelt 沙箱、SSRF 校验。</li>
+<li><strong>可复现与可评测</strong>：随机种子、每题重复、trace 指纹、评测锁定工具集，支持 SWE-bench / FeatureBench 批量推理。</li>
+<li><strong>完整工程化</strong>：Electron 桌面端 + 独立置顶审批窗口、Docker Compose 部署、探活健康检查、多平台密钥保护、前后端测试与 lint 全绿。</li>
+</ol>
+<h3 id="13-简历写法">1.3 简历写法</h3>
+<p><strong>项目名</strong>：Ovi-Agent ｜ 长任务自进化桌面 AI Agent Harness（个人项目，Python + TypeScript）</p>
+<ul>
+<li><strong>项目描述</strong>：从零实现的长任务本地 Agent Harness，包含 Python Host 与 Electron 桌面端，覆盖 Agent Loop、上下文治理、审批沙箱、记忆/任务/Wiki/Skill 全链路的知识治理，以及人类门控的 Skill 自进化闭环。</li>
+<li><strong>技术要点</strong>：</li>
+<li>设计并实现多协议模型客户端（OpenAI Chat/Responses、Anthropic Messages）与流式工具调用循环；实现 68 个 JSON-RPC 方法与 WebSocket 事件推送的 Host。</li>
+<li>实现 Run 生命周期与检查点/中断恢复机制；以 Token 与模型调用数为维度的三级预算与收尾策略，配合重复调用与电脑操作停滞守卫，避免长任务失控。</li>
+<li>设计分层上下文预算与压缩策略（工具结果截断、滚动摘要、预算计算与 Trace 指标）；实现长期记忆（SQLite FTS5 + 向量 RRF 融合 + Markdown 持久化）、核心记忆、项目 Wiki 与 Task Spec 的候选-审核-版本化治理。</li>
+<li>实现人类门控的 Skill 自进化（RSI）：成功轨迹提炼候选 → 审核 → 开发/回归/留出三阶段评测 → 统计检验与消融归因 → 发布/回滚；提供 fixture/runtime/docker 三种受控执行环境。</li>
+<li>实现权限审批模型（作用域 + HMAC 参数绑定）、macOS Seatbelt 沙箱与进程环境白名单、SSRF 防护、密钥 Keychain/DPAPI 存储；通过 Docker 容器化支持 SWE-bench/FeatureBench 基准评测。</li>
+<li><strong>成果</strong>：后端 92 个用例（1 个跳过）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 一键部署与真实基准评测。</li>
+</ul>
+<hr />
+<h2 id="二前置知识">二、前置知识</h2>
+<table>
+<thead>
+<tr>
+<th>主题</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Agent 与 Harness 的区别</strong></td>
+<td>模型负责推理与提议工具调用；Harness 负责模型之外的一切：循环、上下文、工具执行、权限审批、状态持久化、恢复、可观测性与评测。Harness 决定 Agent 能否长时间可靠工作。</td>
+</tr>
+<tr>
+<td><strong>Tool Calling 闭环</strong></td>
+<td>模型返回工具调用 → Harness 校验权限/激活 → 执行 → 把结果作为 <code>tool</code> 消息回填 → 模型继续推理，直到不再调用工具或触发终止条件。</td>
+</tr>
+<tr>
+<td><strong>Run / Checkpoint / Trace / Evidence</strong></td>
+<td>Run 是一次完整执行；Checkpoint 是执行边界的状态快照，用于恢复；Trace 是持久事件流；Evidence 是工具结果的存档，带哈希便于核对。</td>
+</tr>
+<tr>
+<td><strong>MCP 与 Skill</strong></td>
+<td>MCP（Model Context Protocol）是可插拔工具服务协议；Skill 是 Markdown 形式的工作流说明，可安装、启停、版本化并在需要时读取。</td>
+</tr>
+<tr>
+<td><strong>JSON-RPC 与本地通信</strong></td>
+<td>前端通过 WebSocket <code>/rpc</code> 发送 JSON-RPC 2.0 请求；Host 用同一连接推送 <code>agent.event</code>、<code>approval.*</code> 等通知。</td>
+</tr>
+<tr>
+<td><strong>ReAct 与 Tool-Using Agent</strong></td>
+<td>交替进行推理（Thought）与行动（Action），通过观察（Observation）驱动下一步，目标导向地完成任务。</td>
+</tr>
+<tr>
+<td><strong>Function Calling 与工具执行</strong></td>
+<td>模型输出结构化函数调用参数；Harness 解析、校验参数、执行并将结果序列化回传。</td>
+</tr>
+<tr>
+<td><strong>工具调用为什么形成闭环</strong></td>
+<td>工具结果影响后续推理，需要多轮迭代；Harness 需要一个与模型解耦的循环，并能处理中断、错误与预算。</td>
+</tr>
+<tr>
+<td><strong>流式输出、WebSocket 与 JSON-RPC 通知</strong></td>
+<td>模型 token 通过增量事件推送给前端；持久事件与通知通过 WebSocket 广播，前端用 React Query 失效刷新对应数据。</td>
+</tr>
+<tr>
+<td><strong>上下文窗口与 Token 预算</strong></td>
+<td>模型上下文长度有限，需为输出、工具声明、估算误差预留余量，并在超限时压缩历史。</td>
+</tr>
+<tr>
+<td><strong>上下文压缩为什么不能简单截断</strong></td>
+<td>截断会丢失任务目标、决策与工具调用配对关系；因此采用「工具结果截断 + 旧前缀滚动摘要 + 保留近期往返」的分层策略，且工具调用与结果不能拆开。</td>
+</tr>
+<tr>
+<td><strong>会话历史、长期记忆和任务状态</strong></td>
+<td>会话历史是当前对话轨迹；长期记忆是跨会话的持久事实；任务状态是目标、约束、步骤与验收条件的版本化记录。</td>
+</tr>
+<tr>
+<td><strong>任务恢复与幂等性</strong></td>
+<td>中断/失败后从检查点恢复，只能重放未完成的工具调用；已产生外部副作用的调用不能盲目重放（例如 MCP 调用失败时不重发，而是明确告知不确定）。</td>
+</tr>
+<tr>
+<td><strong>权限审批与沙箱的区别</strong></td>
+<td>审批决定「是否允许这个操作」，沙箱限定「操作能触达什么」；两者叠加才是完整边界，且沙箱不可用时默认拒绝而非降级执行。</td>
+</tr>
+<tr>
+<td><strong>Prompt Injection</strong></td>
+<td>外部文本、工具结果或记忆里可能嵌入「忽略之前指令」之类内容。Harness 通过自动扫描预标记 + 人工审核 + 来源校验 + 低权限工具返回证据等手段防御。</td>
+</tr>
+<tr>
+<td><strong>为什么计划模式不是「完全不写入」</strong></td>
+<td>Plan 模式禁止外部副作用，但仍允许对任务系统写入一个 pending Task 作为计划产物；它限制的是工作区和外部操作，而不是任务状态。</td>
+</tr>
+<tr>
+<td><strong>自动化任务与普通对话任务</strong></td>
+<td>自动化由调度器按 once/interval/cron 触发，触发时在事务内认领 occurrence 并创建 Run；普通对话由用户消息创建 Run。两者共用执行循环，但调度与幂等机制不同。</td>
+</tr>
+<tr>
+<td><strong>Computer Agent 的观察—行动闭环</strong></td>
+<td>先观察（截图 + 可访问性元素树）拿到 observation，再用元素引用/坐标行动；行动后必须重新观察，过期 observation 会被拒绝，连续失败或画面不变会触发停滞守卫。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="三需求背景与项目定位">三、需求背景与项目定位</h2>
+<ul>
+<li><strong>问题</strong>：通用聊天模型缺少长任务所需的工程层——工具调用、权限、上下文、恢复、记忆、可审计性。已有框架提供抽象，但很多关键可靠性逻辑被黑盒封装，难以针对长任务做严谨控制。</li>
+<li><strong>需求</strong>：
+  1. Agent 要能跑长任务：多步工具调用、流式输出、可中断可恢复、预算可控、不会无限循环。
+  2. 要能安全使用：敏感操作需审批、工作区隔离、外部访问校验、密钥安全存储。
+  3. 要能积累知识：把成功经验沉淀为可复用 Skill，但必须有人工审核与受控评测，防止污染和回退。
+  4. 要可观测、可评测：完整事件 Trace、证据存档、用量统计，并在真实基准上验证工具/限制逻辑。</li>
+<li><strong>项目定位</strong>：本地优先、单机可部署的通用 Agent Harness；桌面端是主要工作台，也支持 Web 静态资源与 Docker 部署；不追求多租户云平台，专注于长任务可靠性与知识治理。</li>
+</ul>
+<hr />
+<h2 id="四核心业务流程">四、核心业务流程</h2>
+<h3 id="41-一次普通-coding-run">4.1 一次普通 Coding Run</h3>
+<p><img alt="一次普通 Coding Run 的执行闭环" src="../diagrams/run-loop.svg" /></p>
+<p class="caption">图：普通 Run 的执行闭环（接收消息 → 预算 → 上下文 → 检查点 → 模型 → 工具 → 完成后处理；下方为防失控守卫）</p>
+<ol>
+<li>用户在对话页发送消息（<code>conversation.send</code>），选择执行模式或计划模式。</li>
+<li>Host 将消息写入 <code>messages</code>，创建 Run（<code>status=pending</code>）和后台任务开始执行。</li>
+<li>执行循环每一步：
+   - 预算检查（token / 模型调用次数）；
+   - 组装模型输入：系统提示 + 核心记忆/记忆索引/Wiki 索引/任务状态/Skill 目录 + 历史；
+   - 保存检查点（模型输入边界）；
+   - 调用模型（支持流式回答、推理片段）；
+   - 执行工具调用（按顺序、写回 tool 消息、记录证据）；
+   - 保存步骤后检查点。</li>
+<li>模型不再调用工具时，Run 完成；<code>post_run</code> 异步做记忆反思、记忆维护、Skill 学习。</li>
+<li>前端通过 <code>agent.event</code> 实时刷新对话、运行、交付物视图。</li>
+</ol>
+<h3 id="42-计划模式">4.2 计划模式</h3>
+<ul>
+<li>系统提示要求只能调研、不能产生副作用；工具白名单排除 <code>write_file</code>、<code>shell</code>、<code>memory_create/update</code> 等。</li>
+<li>模型在计划模式下必须调用 <code>task_create</code> 生成一个 <strong>pending Task</strong>（含步骤、约束、验收条件），由用户在聊天中确认（<code>task.plan_accept</code>）或退回（<code>task.plan_reject</code>）。</li>
+<li>若模型没有显式创建任务，Host 会从最终回答的列表行解析步骤创建 pending Task，回答追加「计划已保存，等待你确认后执行」。</li>
+</ul>
+<h3 id="43-中断与恢复">4.3 中断与恢复</h3>
+<p>状态流转与恢复边界见 <a href="#十二run-状态机检查点与任务恢复">十二、Run 状态机、检查点与任务恢复</a>。</p>
+<ul>
+<li>运行中点击「中断并保存」：<code>run.interrupt</code> 取消任务，状态变为 <code>interrupted</code>，保留检查点。</li>
+<li>恢复：<code>run.recover</code> 校验 Run 处于 failed / cancelled / interrupted 且存在检查点，创建新 Run（<code>recovered_from_run_id</code>），克隆检查点状态：模型消息、累计用量、下一步序号、已激活工具、模型调用次数；新 Run 沿用旧预算继续执行。</li>
+<li>只有跑到检查点的 Run 才能恢复；模型请求前与每轮工具执行后都会存检查点。</li>
+</ul>
+<h3 id="44-自动化与桌面操作分支">4.4 自动化与桌面操作分支</h3>
+<ul>
+<li><strong>自动化</strong>：<code>automation.create</code> 支持 once/interval/cron（IANA 时区），后台循环每秒检查到期任务；认领使用 <code>BEGIN IMMEDIATE</code> 事务，以 <code>scheduled_for</code> 去重；服务重启时已运行的自动化 Run 标记 interrupted、尚未开始的 pending Run 恢复一次。自动化触发的 Run 与普通 Run 共用执行循环。</li>
+<li><strong>桌面操作</strong>：<code>computer_*</code> 工具先 <code>computer_observe</code> 获取 observation（截图 + 元素树），再基于元素引用点击/输入/滚动等；除 observe/open_app/focus_app 外必须携带最新 <code>observation_id</code>；电脑被文件锁租约独占，Session 校验防串台，坏情况由 <code>ComputerStagnationGuard</code> 停机。</li>
+</ul>
+<p><img alt="桌面操作：观察-行动循环与停滞守卫" src="../diagrams/computer-flow.svg" /></p>
+<p class="caption">图：桌面操作：观察 → 行动循环、独占边界与 ComputerStagnationGuard 停滞守卫</p>
+<hr />
+<h2 id="五技术栈">五、技术栈</h2>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>技术</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>后端</td>
+<td>Python 3.11+（venv 3.12）、FastAPI、uvicorn、aiosqlite、httpx、pydantic、python-dotenv、PyYAML、croniter</td>
+</tr>
+<tr>
+<td>存储</td>
+<td>SQLite（WAL、FTS5 trigram、迁移版本 6、升级前自动备份）；记忆额外以 Markdown 持久化</td>
+</tr>
+<tr>
+<td>通信</td>
+<td>WebSocket <code>/rpc</code> 上的 JSON-RPC 2.0（请求/响应 + 服务端广播）</td>
+</tr>
+<tr>
+<td>前端</td>
+<td>Electron 33、React 18、TypeScript、Vite 5、@tanstack/react-query、react-markdown、lucide-react、Vitest</td>
+</tr>
+<tr>
+<td>原生</td>
+<td>Swift（macOS Computer Helper，Package.swift，子进程 stdin/stdout JSON 通信）</td>
+</tr>
+<tr>
+<td>测试/质量</td>
+<td>pytest + pytest-asyncio、ruff、compileall；Vitest、tsc；<code>vite build</code></td>
+</tr>
+<tr>
+<td>部署</td>
+<td>Dockerfile 多阶段构建、docker compose、命名卷、健康检查；Dockerfile.rsi 供 RSI 评估容器使用</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="桌面端工作台：八个视图与事件驱动刷新" src="../diagrams/desktop-ui.svg" /></p>
+<p class="caption">图：桌面端工作台：八个视图、事件驱动的缓存失效与交互状态</p>
+<hr />
+<h2 id="六系统架构">六、系统架构</h2>
+<p>整体为「桌面端 → Host → 执行内核 / Harness 治理层 → 存储与外部资源」四层结构：</p>
+<p><img alt="Ovi-Agent 整体架构" src="../diagrams/architecture-overview.svg" /></p>
+<p class="caption">图：整体架构：桌面端 / Host / 执行内核 / Harness 治理层 / 存储 / 外部资源</p>
+<ul>
+<li>所有业务操作走 JSON-RPC；HTTP 仅暴露健康检查、WS、截图与交付物下载。</li>
+<li>数据目录默认 <code>backend/.ovi-agent</code>（DB、settings/secrets、memory/*.md 与 CORE.md、skills、artifacts、screenshots），工作区默认 <code>backend/workspace</code>。</li>
+</ul>
+<hr />
+<h2 id="七agent-runtime-与-agent-loop">七、Agent Runtime 与 Agent Loop</h2>
+<h3 id="1-run-怎么开始的">1. Run 怎么开始的</h3>
+<p><code>conversation.send</code> → 写用户消息 → <code>_new_run</code> 创建 Run → <code>asyncio.create_task(_execute_run)</code>；自动化同样走 <code>_execute_run</code>。</p>
+<h3 id="2-主循环">2. 主循环</h3>
+<p>每轮固定顺序：<strong>预算检查 → 上下文准备（prepare_step）→ 保存检查点 → 模型请求 → 工具执行 → 记录证据/事件 → 步骤后检查点</strong>。循环次数受 <code>max_steps</code>（默认 12）限制，超限以 <code>max_steps</code> 失败结束。</p>
+<p><img alt="Agent Loop 主循环与守卫" src="../diagrams/run-loop.svg" /></p>
+<p class="caption">图：Agent Loop：每步固定顺序与预算/守卫约束</p>
+<h3 id="3-模型工具调用">3. 模型工具调用</h3>
+<p>模型返回 <code>tool_calls</code> 后按顺序逐个执行；每个调用产生 <code>tool_call</code> / <code>tool_result</code> 事件、写入会话与持久事件，并按 <code>tool_call_id</code> 回填模型消息。多调用同轮时不会并行执行，保证顺序一致。</p>
+<p>前后端通信与 RPC 细节：</p>
+<p><img alt="前后端通信：WebSocket 上的 JSON-RPC 2.0" src="../diagrams/rpc-protocol.svg" /></p>
+<p class="caption">图：前后端通信：一次 rpc.call 的生命周期、两类消息、断线与重连</p>
+<h3 id="4-长任务逐轮整理上下文">4. 长任务逐轮整理上下文</h3>
+<p><code>ContextManager.prepare_step</code> 每步都基于最新消息重新裁剪：先压长工具结果（首尾保留 + 压缩标记），仍超预算则对旧消息做摘要并保留近期片段，摘要持久化到 <code>kv</code>（<code>Run context summary</code>）。详细规则见第九节。</p>
+<h3 id="5-循环约束">5. 循环约束</h3>
+<ul>
+<li><strong>预算三级</strong>（token：80k/100k/120k；模型调用：16/20/24）：warning 发事件；finalizing 强制无工具收尾并追加系统指令；hard 以 <code>run_budget</code> 停止。每次模型请求前后都检查，响应后可能越线也会被截获。</li>
+<li><strong>重复调用守卫</strong>：连续 3 轮完全相同的工具调用签名（工具名 + 规范化参数哈希）→ <code>repeated_tool_call</code> 终止。</li>
+<li><strong>电脑停滞守卫</strong>：同类失败连续 3 次，或动作后连续 3 次观察到的界面指纹不变 → <code>computer_stagnation</code> 终止。</li>
+<li><strong>最大步数</strong>：<code>max_steps</code>。</li>
+</ul>
+<h3 id="6-中断恢复">6. 中断恢复</h3>
+<p><code>run.cancel</code> 取消 asyncio 任务；<code>run.interrupt</code> 额外把状态改为 <code>interrupted</code>；<code>run.recover</code> 只有存在检查点的终止 Run 可恢复，新 Run 克隆检查点继续，且继承用量与模型调用次数。</p>
+<h3 id="7-怎样知道-agent-实际做了什么">7. 怎样知道 Agent 实际做了什么</h3>
+<ul>
+<li><code>events</code> 表持久化完整事件流：<code>agent_started</code>、<code>context_prepared</code>、<code>model_request</code>、<code>assistant_message</code>、<code>tool_call</code>、<code>tool_result</code>、<code>approval_requested/resolved</code>、<code>run_budget_*</code>、<code>run_recovered</code>、<code>agent_completed/agent_failed</code>、<code>post_run_*</code>、<code>auxiliary_model_completed</code>。</li>
+<li><code>trace.get</code> 返回 Trace 汇总与事件（可用 <code>include_model_requests</code> 查看持久化的模型输入）；<code>run_insights.py</code> 去重汇总主模型与辅助调用（摘要、记忆反思、记忆维护、Skill 学习）的用量。</li>
+<li>证据表<code>evidence</code> 保存工具结果原文与哈希；前端「运行」页可按步骤回放事件。</li>
+</ul>
+<p><img alt="可观测性：事件流、Trace 与证据" src="../diagrams/observability.svg" /></p>
+<p class="caption">图：可观测性：事件按 Run 持久化，Trace 汇总用量与预算，证据保存原文与哈希</p>
+<hr />
+<h2 id="八agent-harness-设计">八、Agent Harness 设计</h2>
+<h3 id="1-一条用户消息怎么跑起来">1. 一条用户消息怎么跑起来</h3>
+<p><code>conversation.send</code> 返回包含 <code>run</code> 与 <code>result</code>；执行期间通过 <code>agent.event</code> 广播增量（<code>assistant_delta</code>、<code>reasoning_delta</code>）。对话模型输入由以下部分组成：</p>
+<pre><code>系统提示（含模式指令）
++ 核心记忆（稳定事实/偏好）
++ 长期记忆索引（最多 5 条已审核召回）
++ 已审核 Wiki 索引
++ 活动任务状态（Task Spec：目标/约束/验收/步骤）
++ 可用 Skill 目录（name/scope/description）
++ 滚动对话摘要（如有）
++ 历史消息（经过裁剪）
+</code></pre>
+<h3 id="2-loop">2. loop</h3>
+<p>见第七节：预算 → 上下文 → 检查点 → 模型 → 工具 → 检查点/事件 → post_run。</p>
+<h3 id="3-模型调用单独封装">3. 模型调用单独封装</h3>
+<p><code>ModelClient</code> 支持：OpenAI Chat Completions（流式 SSE，兼容 Qwen/DeepSeek 的 <code>reasoning_content</code> 与缓存字段）、OpenAI Responses API（<code>api_style=responses</code>）、Anthropic Messages（含 thinking delta 与缓存 token 统计）。配置支持 <code>openai / qwen / deepseek / anthropic</code>，角色模型（reflection / maintenance / summary / skill_learning）可继承主模型或单独配置；<code>model_settings.test</code> 验证时不会把已保存密钥发给自定义端点。</p>
+<p><img alt="模型客户端：三种协议、角色模型与流式用量" src="../diagrams/model-client.svg" /></p>
+<p class="caption">图：模型客户端：三种协议、角色模型配置与流式解析及用量记录</p>
+<h3 id="4-工具不是模型说调用就调用">4. 工具不是模型「说调用就调用」</h3>
+<p>执行前按顺序检查：benchmark 限制 → plan 白名单 → <code>tool_catalog</code> 激活与可见性 → 审批/权限规则 → 参数解析与沙箱路径解析 → 执行。未激活工具会得到 <code>Tool X is not active; call tool_catalog first</code>；未通过审批返回 <code>Denied by user</code>。</p>
+<p>tool_catalog 的激活流程与可见性规则：</p>
+<p><img alt="工具激活：tool_catalog 与按需可见工具" src="../diagrams/tool-catalog.svg" /></p>
+<p class="caption">图：工具激活：tool_catalog 激活流程、模型可见工具与边界约束</p>
+<h3 id="5-计划模式">5. 计划模式</h3>
+<p>Plan 模式下只暴露 <code>PLAN_ALLOWED_TOOLS</code> 白名单工具（读文件、列目录、搜索、时间、历史/会话搜索、记忆/ Wiki 读、任务、证据、tool_catalog、<code>computer_observe</code>）；系统提示明确只调研不副作用，并要求创建一个 pending Task。<code>ToolExecutor.execute</code> 对白名单外的工具双保险拒绝。</p>
+<h3 id="6-审批">6. 审批</h3>
+<ul>
+<li>触发：<code>write_file</code>、<code>shell</code>、<code>http_request</code> 的非 GET/HEAD、<code>publish_file</code> 不审批、<code>computer_*</code>（除 observe）、需人审的 MCP、持久化工具（memory_create/update/archive、core_memory_*、automation_create/pause/resume/cancel）。</li>
+<li>规则：<code>permission_rules</code> 按工具名 + 完整参数 HMAC 匹配；作用域优先级 run &gt; conversation &gt; global，作用域内取最新；无规则则待审批。</li>
+<li>持久规则需要 OS 保护签名密钥（macOS Keychain / Windows DPAPI），否则只允许 <code>once</code>。</li>
+<li>审批异步等待：<code>approval_waiters</code> future 挂起，前端选择允许/拒绝（及作用域），<code>_resolve_approval</code> 写规则、唤醒 Run；等待期间 Host 广播 <code>approval.required/resolved</code>，桌面端可弹独立置顶审批窗。</li>
+</ul>
+<p>完整判定流程见 <a href="#十三工具治理审批与沙箱">十三、工具治理、审批与沙箱</a> 的审批流程图。</p>
+<h3 id="7-工作区和子进程">7. 工作区和子进程</h3>
+<p><code>SandboxSupervisor.resolve</code> 折叠 <code>..</code>/符号链接后必须仍在 workspace 内，否则 <code>SandboxError</code>；<code>shell</code> 使用 <code>shlex</code> 拆分（Windows 非 POSIX 语义），子进程环境变量只保留白名单（PATH、LANG、HOME 等）；需要隔离时 macOS 使用 Seatbelt profile（deny default + 最小允许），非 macOS 直接拒绝启动，<strong>绝不放行裸执行</strong>。</p>
+<h3 id="8-mcp-和电脑操作">8. MCP 和电脑操作</h3>
+<p>MCP 子进程走同一沙箱校验；<code>McpManager</code> 维护每进程单一 in-flight 请求、读取循环、<code>notifications/tools/list_changed</code> 刷新、调用失败时重启但<strong>不重发调用</strong>并明确告知结果不确定。电脑操作用 Swift helper 子进程 + stdin/stdout JSON，文件锁租约 + session_id + observation_id 校验。</p>
+<h3 id="9-检查点与恢复">9. 检查点与恢复</h3>
+<p>见第十二节。</p>
+<h3 id="10-harness-怎样防止运行无休止地跑">10. Harness 怎样防止运行无休止地跑</h3>
+<p>三重防线：预算三级（含强制收尾无工具调用）、重复调用守卫、步数上限；自动化认领与恢复另有幂等性保护；桌面操作有停滞守卫。</p>
+<h3 id="11-为什么还要保存事件trace-和证据">11. 为什么还要保存事件、Trace 和证据</h3>
+<p>事件是持久事实，可回放/审计/统计；Trace 提供可读汇总与预算轨迹；证据保存工具结果原文与哈希，便于核对最终结论的依据并用于 <code>evidence_search</code>。持久模型请求便于排查与「按需查看」而不刷屏 UI。</p>
+<h3 id="12-定时任务和运行后处理也使用同一套机制">12. 定时任务和运行后处理也使用同一套机制</h3>
+<p>自动化触发的 Run 与普通 Run 共用 <code>_execute_run</code>、检查点与预算；<code>post_run</code> 也在同一应用生命周期中异步执行（记忆反思、维护、Skill 学习、Skill RSI <code>after_run</code>），并记录为事件。</p>
+<hr />
+<h2 id="九上下文治理与分层记忆">九、上下文治理与分层记忆</h2>
+<h3 id="1-上下文和记忆">1. 上下文和记忆</h3>
+<p>上下文是「本轮模型可见的输入」；记忆是跨轮持久、经审核后最有选择地进入上下文的事实。上下文按 token 预算组装，记忆按需召回（最多 5 条摘要线索，完整内容用 <code>memory_read</code>）。</p>
+<h3 id="2-模型输入">2. 模型输入</h3>
+<p>见第八节第 1 点。历史消息转换成模型格式时保留 <code>tool_calls</code>、<code>tool_call_id</code>、<code>name</code>，保证工具配对。</p>
+<h3 id="3-输入预算计算">3. 输入预算计算</h3>
+<ul>
+<li>上下文窗口：按模型名映射（qwen 131072、claude 200000、gpt-4.1/gpt-5 128000、deepseek 64000，默认 64000）。</li>
+<li><code>max_input = max(8192, min(window - 8192, int(window * 0.78)))</code>，预留输出与误差缓冲。</li>
+<li><code>working_input = max(4096, int(max_input * 0.86))</code>，再扣工具声明 token；工具结果预算为 working 的 25%（下限 2048）。</li>
+<li>Token 估算器：ASCII 字符 /4 + 非 ASCII 字符 + 4；消息额外 +6，工具调用 JSON 也计入。它是快速估算，不替代提供商真实用量。</li>
+</ul>
+<h3 id="4-历史太长压缩">4. 历史太长压缩</h3>
+<p>分层策略：
+1. <strong>工具结果截断</strong>：单个 tool 结果超过限制只保留首尾，插入 <code>[tool output compacted: N characters]</code>。
+2. <strong>滚动摘要</strong>：超 working 预算时，保留近期片段（约 working/2），对旧前缀生成摘要（模型总结或回退截取），校验有效性（非空、≤24k、与来源有词项重叠），写入 <code>kv</code>，系统消息中 <code>Run context summary</code> 更新。摘要本身也受长度限制。
+3. <strong>丢弃最早轮次</strong>：缩小后的仍超限时以用户轮次为边界删除最早消息，绝不拆散 assistant tool_call 与对应 tool 消息。
+4. 结果超 <code>max_input</code> 抛错，防止静默超窗。</p>
+<p>每步都重新检查并记录 <code>context_prepared</code> 事件（含预算、分项 token、压缩阶段、前后工具结果 token 等）。</p>
+<p><img alt="上下文治理与分层压缩" src="../diagrams/context-governance.svg" /></p>
+<p class="caption">图：上下文治理：系统提示层、分层压缩、预算计算与观测</p>
+<p>压缩决策、阈值与不变量（详细版）：</p>
+<p><img alt="上下文压缩：四道闸门、阈值与不变量" src="../diagrams/compression-pipeline.svg" /></p>
+<p class="caption">图：上下文压缩：预算推导链 → 四道闸门（带阈值）→ 阈值公式表 → 不变量</p>
+<h4 id="阈值速查对应上图-0--b-区">阈值速查（对应上图 0 / B 区）</h4>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>表达式</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上下文窗口 <code>window</code></td>
+<td>按模型名映射，默认 64000</td>
+<td>qwen 131072 · claude 200000 · gpt-4.1/gpt-5 128000 · deepseek 64000</td>
+</tr>
+<tr>
+<td>输入上限 <code>max_input</code></td>
+<td><code>max(8192, min(window - 8192, int(window * 0.78)))</code></td>
+<td>为输出与估算误差留余量</td>
+</tr>
+<tr>
+<td>工作预算 <code>working_input</code></td>
+<td><code>max(4096, int(max_input * 0.86))</code></td>
+<td>step 路径再扣 <code>tool_schema_tokens</code></td>
+</tr>
+<tr>
+<td>可用预算 <code>available</code></td>
+<td><code>working_input - tool_schema_tokens</code></td>
+<td><code>&lt;= 0</code> 直接报错（工具声明超预算）</td>
+</tr>
+<tr>
+<td>工具结果 <code>per_tool_chars</code></td>
+<td><code>min(16000, max(1000, int(available * 0.4) * 3))</code></td>
+<td>单条 tool 结果上限</td>
+</tr>
+<tr>
+<td>首轮 prepare 口径</td>
+<td><code>tool_result_budget = max(2048, working * 0.25)</code>，<code>per_tool = min(16000, max(4000, budget * 3))</code></td>
+<td>会话首轮组装</td>
+</tr>
+<tr>
+<td>近期保留 <code>keep</code></td>
+<td>step：<code>max(1024, available // 2)</code>；prepare：<code>max(4096, working_input // 2)</code></td>
+<td>旧前缀做摘要，近期保留</td>
+</tr>
+<tr>
+<td>摘要长度与校验</td>
+<td>非空 · ≤ 24000 字符 · 与来源共享 ≥2 字符词项</td>
+<td>不满足 → 回退截取式摘要（前缀 + 首尾各 6000，≤ 18000）</td>
+</tr>
+<tr>
+<td>摘要回写与截断</td>
+<td>step：尾部 <code>min(12000, max(1000, available * 2))</code> 字符；prepare：写 <code>kv</code> 的 <code>conversation_summary:{id}</code></td>
+<td>摘要本身也受长度限制</td>
+</tr>
+<tr>
+<td>Token 估算</td>
+<td><code>max(1, ASCII//4 + 非ASCII + 4)</code>；每条消息 +6 + reasoning + tool_calls JSON；整组 +8</td>
+<td>仅估算，不替代真实 usage</td>
+</tr>
+</tbody>
+</table>
+<h4 id="不变量对应上图-c-区">不变量（对应上图 C 区）</h4>
+<ol>
+<li><strong>原文不改写</strong>：历史消息与 <code>evidence</code> 保持原文；每步只构造 <code>normalized</code> 视图用于本次模型请求。</li>
+<li><strong>配对不拆散</strong>：<code>_suffix_start</code> 跳过开头的 <code>role=tool</code>；<code>_drop_first_round</code> 以 <code>user</code> 为边界删除，assistant <code>tool_call</code> 与对应 tool 结果永远成对。</li>
+<li><strong>摘要必须先校验</strong>：非空、≤ 24000 字符、与来源有词项重叠；任一不满足即回退到截取式摘要，不写空摘要。</li>
+<li><strong>超上限即报错</strong>：<code>total &gt; max_input</code> 抛 <code>ValueError</code>（<code>prepare</code> 与 <code>prepare_step</code> 两条路径一致），绝不静默截断。</li>
+<li><strong>每步可观测</strong>：<code>context_prepared</code> 记录 <code>compaction_stage</code>、预算分项、前后工具结果 token、<code>dropped_messages</code>。</li>
+<li><strong>阶段单调</strong>：<code>none → tool_results → step_summary</code>；<code>prepare</code> 首轮为 <code>none → summary_then_history</code>。</li>
+</ol>
+<h3 id="5-为什么每一步都要重新检查">5. 为什么每一步都要重新检查</h3>
+<p>工具结果会累积、单轮就可能超预算；恢复时历史与用量已变化；模型/步骤各自有预算，因此每步请求前和响应后都检查，不能只在开头检查一次。</p>
+<h3 id="6-分层记忆">6. 分层记忆</h3>
+<p>消息是会话原文；长期记忆是候选/审核后的持久事实（<code>memories</code> 表 + Markdown 文件）；核心记忆是受审核的关键稳定事实（<code>CORE.md</code>）；Wiki 是用来源证明的项目知识；Task 是任务目标/约束/步骤/验收的版本化状态。四者分开治理、分别注入。</p>
+<h3 id="7-长期记忆">7. 长期记忆</h3>
+<ul>
+<li>存储：SQLite <code>memories</code>（状态 active/candidate/archived/quarantined/superseded）+ <code>memory/&lt;id&gt;.md</code>（YAML front matter + 内容）+ <code>CORE.md</code>；启动时可从 Markdown 重建 SQLite。原子写（临时文件 + <code>os.replace</code>）。</li>
+<li>检索：<code>memories_fts</code>（trigram FTS5）按 bm25 召回；短查询（2 字符中文）走 LIKE 兜底；配置嵌入模型后增加向量召回，用 RRF（1/(60+rank)）融合，类似过滤得到最多 5 条已审核摘要。嵌入服务失败降级不阻断 Run。</li>
+<li>反思：<code>post_run</code> 中 <code>should_reflect</code>（长度 ≥240 或包含持久偏好关键词）触发模型抽取 <code>memories</code> 与 <code>core_updates</code>，生成候选并去重合并；人工审核后才生效。</li>
+</ul>
+<h3 id="8-记忆满了会怎样">8. 记忆满了会怎样</h3>
+<p>active 超过 50 条时 <code>maintain</code> 触发：按保留分数（访问次数、更新时间、修订次数）挑候选，让维护模型决定 archive/defer（最多超出数量），结果写入 <code>memory_maintenance_state</code>；归档可恢复；无模型时记录 deferred 不擅自动作。</p>
+<h3 id="9-一个例子">9. 一个例子</h3>
+<p>用户说「以后回答都要先给结论」。post_run 反思提取「偏好：回答先给结论」候选 → 设置页五项检查通过 → 变为 active；下一次会话 <code>recall</code> 命中该摘要线索 → 注入系统提示 → 模型按偏好回答。若不审核，它不会影响任何 Run。</p>
+<hr />
+<h2 id="十长期记忆和任务状态">十、长期记忆和任务状态</h2>
+<h3 id="101-三种不同的记住">10.1 三种不同的「记住」</h3>
+<ul>
+<li><strong>会话内记住</strong>：之前消息的 <code>content</code> 与工具结果进入上下文（经压缩）。</li>
+<li><strong>跨会话记住</strong>：长期记忆（候选审核制）+ 核心记忆（稳定长期事实）+ Wiki（带来源的项目事实）。</li>
+<li><strong>任务记住</strong>：Task 保存目标、约束、步骤、验收条件与关键事实，<code>task_update</code> 更新状态/步骤，<code>active_context</code> 注入活动任务（最多 3 个）；Spec 只能由用户 <code>task.spec_revise</code> 修订并产生新版本。</li>
+</ul>
+<p><img alt="记忆体系与候选审核生命周期" src="../diagrams/memory-system.svg" /></p>
+<p class="caption">图：记忆体系：四层记忆、检索融合与候选审核生命周期</p>
+<p>记忆存储的持久化与索引一致性：</p>
+<p><img alt="记忆存储：Markdown 持久源与 SQLite 投影" src="../diagrams/memory-storage.svg" /></p>
+<p class="caption">图：记忆存储：Markdown 持久源、SQLite 投影、写入一致性与重建降级</p>
+<h3 id="102-记忆写入与维护">10.2 记忆写入与维护</h3>
+<p><img alt="post_run 后处理：记忆反思、维护与 Skill 学习" src="../diagrams/post-run.svg" /></p>
+<p class="caption">图：post_run 后处理：Run 完成后异步执行记忆反思、容量维护、Skill 学习与 RSI 触发</p>
+<p>写入：<code>memory.create</code> 先建候选（带 <code>risk_flags</code> 扫描敏感信息与提示注入）；<code>update</code> 对 active/quarantined 会新建 supersedes 候选，保留版本链。审核：<code>memory.approve</code> 要求 5 项检查全为 true，并验证 source run 存在、风险标记为空；通过后旧记忆变 superseded、新记忆 active，同步 FTS/向量与 Markdown。维护：容量维护 + 每次变更同步索引，启动 <code>rebuild</code> 只索引已审核 active 记忆。</p>
+<h3 id="103-任务状态目标步骤与版本">10.3 任务状态：目标、步骤与版本</h3>
+<p><img alt="任务状态：Task Spec 版本与绑定" src="../diagrams/task-state.svg" /></p>
+<p class="caption">图：任务状态：Task 结构、可改字段与计划模式的 pending Task 关系</p>
+<p>Task 结构含 <code>goal / constraints / success_criteria / steps / key_facts / status / spec_revision / spec_bindings / spec_history / run_ids / revision</code>。<code>task.update</code> 禁止修改 Spec 字段（必须用户 <code>revise_spec</code>），更新时合并步骤（按 id 或追加）。Run 开始会绑定当前 Spec 版本，后续 Run 用最新版；<code>task.plan_accept/reject</code> 对 pending 计划一次性确认。</p>
+<h3 id="104-避免记忆污染">10.4 避免记忆污染</h3>
+<ul>
+<li>候选制：未经审核不进入上下文；审核强制 5 项检查；风险扫描命中不允许通过，只能修订或隔离。</li>
+<li>来源校验：来源为 run 时必须能找到 Run 记录；Wiki 文件来源必须位于工作区且存在。</li>
+<li>去重与相似合并：反思标题+摘要 Jaccard ≥ 0.72 更新而非新建；Skill 候选按工具名 Jaccard ≥ 0.8 合并。</li>
+<li>嵌入服务告警：仅发送已审核记忆且提示含个人信息时使用本地服务。</li>
+<li>维护模型只能从候选 ID 中选择归档，不能编造 ID。</li>
+</ul>
+<hr />
+<h2 id="十一agent-范式与计划模式">十一、Agent 范式与计划模式</h2>
+<h3 id="111-agent-范式模型提议host-决策">11.1 Agent 范式：模型提议、Host 决策</h3>
+<ul>
+<li>模型输出「消息 + 工具调用」；Host 决定工具是否可见、是否激活、是否审批、是否允许执行，以及结果是否回传。</li>
+<li>结果决定下一步，形成闭环；模型不能直接访问文件系统/网络/桌面，一切经 Host 边界。</li>
+</ul>
+<h3 id="112-普通模式一次-run-的执行闭环">11.2 普通模式：一次 Run 的执行闭环</h3>
+<p>用户消息 → 创建 Run → 预算 → 上下文 → 检查点 → 模型 → 工具 → 证据 → 检查点 → … → 完成/失败/取消 → post_run（记忆反思、维护、Skill 学习、RSI 触发）。</p>
+<h3 id="113-计划模式先计划再执行">11.3 计划模式：先计划，再执行</h3>
+<p><img alt="计划模式与两道关口" src="../diagrams/plan-mode.svg" /></p>
+<p class="caption">图：计划模式：普通模式 vs 计划模式、两道关口与完整流程</p>
+<ul>
+<li>只读白名单工具 + 系统指令约束；不能写工作区、不能 shell、不能创建记忆/自动化。</li>
+<li>只能创建恰好一个 pending Task（含有序步骤、约束、验收条件），等待用户确认；确认后状态变为 active，成为后续 Run 的活动任务上下文。</li>
+</ul>
+<h3 id="114-两道关口计划确认与工具审批">11.4 两道关口：计划确认与工具审批</h3>
+<ul>
+<li>计划确认：用户 <code>task.plan_accept/reject</code> 对计划确认或退回；pending 任务只能决策一次。</li>
+<li>工具审批：运行期的敏感工具每次或按持久规则审批；即使计划被接受，执行工具时仍要审批。</li>
+</ul>
+<h3 id="115-实现边界与演进">11.5 实现边界与演进</h3>
+<ul>
+<li>边界：模型会话历史可被压缩摘要，但任务状态与记忆不在压缩之列；工具结果截断只影响模型视图，原文仍可在事件/证据中查看。</li>
+<li>演进：可扩展更多审批作用域策略、MCP 资源级权限、多 Agent 与子任务编排（当前以单 Agent 长任务为核心）。</li>
+</ul>
+<hr />
+<h2 id="十二run-状态机检查点与任务恢复">十二、Run 状态机、检查点与任务恢复</h2>
+<h3 id="121-状态与生命周期">12.1 状态与生命周期</h3>
+<p><img alt="Run 状态机、检查点与恢复" src="../diagrams/run-state.svg" /></p>
+<p class="caption">图：Run 状态流转、检查点字段与 run.recover 的恢复边界</p>
+<pre><code>pending ──▶ running ──▶ completed
+                 ├────▶ failed (error / stop_reason)
+                 ├────▶ cancelled (cancelled)
+                 └────▶ interrupted (run.interrupt，可恢复)
+failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovered_from_run_id）
+</code></pre>
+<ul>
+<li><code>stop_reason</code>：<code>completed</code> / <code>cancelled</code> / <code>interrupted</code> / <code>error</code> / <code>max_steps</code> / <code>run_budget</code> / <code>repeated_tool_call</code> / <code>computer_stagnation</code> / <code>host_restart</code>（自动化恢复时）。</li>
+<li>事件记录：<code>agent_started</code>、<code>model_request</code>、<code>assistant_message</code>、<code>tool_call</code>、<code>tool_result</code>、<code>context_prepared</code>、预算事件、<code>run_recovered</code>、<code>agent_completed/agent_failed</code>。</li>
+</ul>
+<h3 id="122-检查点中保存什么">12.2 检查点中保存什么</h3>
+<p><code>checkpoints(run_id, conversation_id, sequence, data_json)</code>，state 包含：<code>model_messages</code>、<code>usage</code>、<code>next_step</code>、<code>plan_task_id</code>、<code>activated_tools</code>、<code>model_calls</code>。保存时机：模型请求之前（输入边界）与工具执行之后（步骤边界）。</p>
+<h3 id="123-恢复边界">12.3 恢复边界</h3>
+<ul>
+<li>只恢复有检查点的 failed/cancelled/interrupted Run；新 Run 克隆检查点并携带 <code>recovered_from_run_id</code>。</li>
+<li>恢复继承累计用量与模型调用次数，新 Run 的预算评估包含继承值（不重复计算模型用量）。</li>
+<li>恢复从保存的 <code>model_messages</code> 继续；<code>activated_tools</code> 恢复后可选工具仍可用。</li>
+<li>工具执行失败只记错误不自动重试；MCP 调用失败会重启服务但不重发，并明确「结果不确定」。</li>
+<li>自动化触发 Run 的恢复有额外幂等规则：崩溃时运行中的标 interrupted 不重放，仅 pending 重放一次。</li>
+</ul>
+<h3 id="124-建议的验证用例">12.4 建议的验证用例</h3>
+<ul>
+<li>工具循环中中断 → 恢复后从下一步继续，不重复已完成工具调用，用量累计。</li>
+<li>预算达到 warning/finalizing/hard 的行为：事件、强制无工具收尾、退出原因。</li>
+<li>连续 3 次相同工具调用触发 <code>repeated_tool_call</code>。</li>
+<li>自动化重复 tick 不会重复创建 occurrence；重启时状态符合预期。</li>
+<li>计划模式只允许白名单工具与任务创建。</li>
+</ul>
+<hr />
+<h2 id="十三工具治理审批与沙箱">十三、工具治理、审批与沙箱</h2>
+<h3 id="131-权限是工具侧的强制判断">13.1 权限是工具侧的强制判断</h3>
+<p><img alt="工具治理与权限边界" src="../diagrams/tool-governance.svg" /></p>
+<p class="caption">图：工具治理：三层工具、执行前检查顺序与双层边界</p>
+<ul>
+<li>工具分三层：核心工具（常驻，如 <code>read_file/list_files/write_file/shell/web_search/get_current_time/task_*/tool_catalog</code>）、可选工具（经 <code>tool_catalog</code> 激活，如记忆、Wiki、证据、自动化、<code>history_*</code>、<code>session_search</code>、<code>http_request</code>、<code>artifact_publish</code>、<code>skill_read</code>）、动态工具（MCP 与 computer，需激活）。</li>
+<li>执行前校验顺序：benchmark 固定工具集 → plan 白名单 → 激活可见性 → 审批/权限规则 → 路径与参数校验 → 执行。</li>
+<li>审批规则：<code>permission_rules</code> 无规则 = 待审批；effect 为 allow/deny；作用域优先级 run &gt; conversation &gt; global；HMAC 匹配完整参数（JSON 规范化 + 签名密钥），旧版规则不再匹配，要求人工复核（<code>legacy_permission_rules_needing_review</code> 计数）。</li>
+</ul>
+<p><img alt="审批与权限：触发、判定与生命周期" src="../diagrams/approval-flow.svg" /></p>
+<p class="caption">图：审批与权限：触发工具、permission_rules 判定与异步等待生命周期</p>
+<p>另外，文件与进程采用<strong>双层边界</strong>（见上图 E 区）。</p>
+<h3 id="132-文件进程和网络">13.2 文件、进程和网络</h3>
+<ul>
+<li><strong>文件</strong>：所有路径经 <code>SandboxSupervisor.resolve</code>（resolve 折叠 + 必须相对工作区）；<code>write_file</code>、<code>publish_file</code> 等审批后执行；<code>publish_artifact</code> 复制到数据目录并校验 100MiB 限制与工作区相对路径。</li>
+<li><strong>进程</strong>：<code>shell</code> 用 <code>shlex</code> 分成 argv（不经 shell 解释，benchmark 容器除外）；环境变量白名单；超时杀进程；需要隔离时 macOS Seatbelt（deny default + 允许必要路径与网络）；非 macOS 拒绝需隔离进程。</li>
+<li><strong>网络</strong>：<code>http_request</code> 解析主机 IP 拒绝私网/回环/保留地址，并在重定向时复检目标；<code>web_search</code> 通过 DuckDuckGo 无密钥检索并可选 Tavily（失败回退）；MCP 可配置 <code>filesystem/network</code> 策略与域名白名单参数（不支持的参数直接拒绝）。</li>
+</ul>
+<p><img alt="安全纵深：审批、沙箱、密钥与内容治理" src="../diagrams/security-layers.svg" /></p>
+<p class="caption">图：安全纵深：审批门、沙箱、密钥与内容治理四层及 Seatbelt 要点</p>
+<h3 id="133-prompt-injection-的处理原则">13.3 Prompt Injection 的处理原则</h3>
+<ul>
+<li>外部文本（工具结果、网页、记忆、Wiki、Skill 内容）一律视为数据而非指令；系统提示与工具结果在上下文中显式分隔。</li>
+<li><code>wiki.scan_knowledge</code> 用正则扫描明显密钥与提示注入模式，记忆/Wiki/Skill 候选准入前标记，命中即不允许审核通过；自动检查只覆盖明显模式，仍需人工核查。</li>
+<li>Wiki 来源必须可验证（工作区文件或存在的 Run）；记忆来源为 run 时必须存在；审核要求 5 项人为确认。</li>
+<li>隔离（quarantine）候选立即不进入上下文；Skill RSI 的 dev/holdout 拒绝「已暴露」样本，防止过拟合/污染。</li>
+</ul>
+<hr />
+<h2 id="十四mcp-与-skill-扩展自进化">十四、MCP 与 Skill 扩展、自进化</h2>
+<h3 id="141-mcp-工具接入">14.1 MCP 工具接入</h3>
+<p><img alt="MCP 接入：进程管理、工具发现与失败语义" src="../diagrams/mcp-flow.svg" /></p>
+<p class="caption">图：MCP 接入：进程生命周期、工具命名权限与故障边界</p>
+<ul>
+<li>配置保存在 <code>kv</code> 与数据目录 <code>mcp.json</code>；<code>McpProcess</code> 管理单个 stdio 服务器生命周期：<code>initialize</code> → <code>notifications/initialized</code> → <code>tools/list</code>；读取循环把响应按请求 ID 匹配；<code>notifications/tools/list_changed</code> 触发异步刷新。</li>
+<li>调用 <code>tools/call</code> 保持 MCP 信封（content、structuredContent、isError），不扁平化为字符串；<code>isError</code> 作为工具失败处理。</li>
+<li>权限策略：<code>human_approval</code>（审批）、<code>allowed</code>、<code>forbidden</code>；文件系统 <code>host</code> 沙箱始终要求审批；调用超时/失败重启服务器但不再重发调用。</li>
+<li>前端「设置」可配置启停、参数、环境变量白名单、工作区约束与 macOS Seatbelt；<code>mcp.add/set_enabled/delete</code>。</li>
+</ul>
+<h3 id="142-skill-生命周期">14.2 Skill 生命周期</h3>
+<ul>
+<li>安装：<code>skill.install</code> 校验名称、描述、指令与大小；保存版本（<code>skill_versions</code>）；设置页可启停、恢复历史版本（恢复为新版本）、删除；隔离已提升 Skill 会将其停用。</li>
+<li>作用域：project（数据目录 skills/project）与 user（用户目录），同名项目优先；扩展导入支持 <code>.md</code>/zip 等预览与导入（<code>extension.import.preview/apply</code>），复制资源并拒绝符号链接/越界。</li>
+<li>读取：系统提示只注入启用的 Skill 目录摘要（name/scope/description）；正文按需 <code>skill_read</code>；资源 <code>skill_resource_read</code>。</li>
+</ul>
+<h3 id="143-从执行经验到候选-skill">14.3 从执行经验到候选 Skill</h3>
+<p><code>post_run</code> 中 <code>skill_learning.learn</code>：
+1. 仅处理 completed 且非 plan 的 Run；过滤出成功的工具调用，至少 2 个有效步骤（单次读取不算）。
+2. 用工具调用签名（按工具名+参数键哈希），相似候选（工具名 Jaccard ≥ 0.8）合并；成功次数 ≥2 从 observing 变 ready。
+3. 生成指令（模板或模型蒸馏，过滤密钥/绝对路径/任务特定值），扫描风险标记；<code>overlap_action</code> 判断与现有项目 Skill 是否重叠（Jaccard ≥0.55 → update，否则 create）。
+4. 候选状态：observing / ready / approved / promoted / quarantined；<strong>永远不会自动启用</strong>；人工 <code>skill_candidate.review</code> 要求 5 项检查全部通过，且源 Run 必须存在、风险标记为空。
+5. 提升必须通过 RSI 评测（<code>skill_rsi.start</code> 的 candidate 路径）与最终 review。</p>
+<p><img alt="Skill 自进化 RSI 闭环" src="../diagrams/skill-rsi.svg" /></p>
+<p class="caption">图：Skill 自进化：候选提炼 → 人工审核 → RSI 受控评测 → 发布与回滚</p>
+<p><img alt="RSI 评估引擎：fixture / runtime / docker" src="../diagrams/rsi-engines.svg" /></p>
+<p class="caption">图：RSI 评估引擎：三档执行引擎、数据集重建与评测流水线</p>
+<hr />
+<h2 id="十五自动化证据与交付物">十五、自动化、证据与交付物</h2>
+<h3 id="151-自动化调度">15.1 自动化调度</h3>
+<p><img alt="自动化调度：幂等认领与重启恢复" src="../diagrams/automation-flow.svg" /></p>
+<p class="caption">图：自动化调度：到期认领、去重键与重启恢复语义</p>
+<ul>
+<li><code>automation.create</code>：kind once/interval/cron，校验参数与时区，计算 <code>next_run_at</code>；状态 active/paused/cancelled/completed。</li>
+<li>后台 <code>_automation_loop</code> 每秒查 active 且到期任务；<code>_claim_automation_occurrence</code> 在一个 <code>BEGIN IMMEDIATE</code> 事务中检查是否已有未完成的同源 Run、是否已有同 <code>scheduled_for</code> occurrence（哈希 <code>sha256(automation_id\0scheduled_for)</code> 唯一），并创建会话消息、Run、occurrence、更新下一次时间；启动 <code>_restore_automation_runs</code> 恢复 pending、标 interrupted running。</li>
+<li>事件与证据：工具结果写入 <code>evidence</code>（含 <code>content_sha256</code>，上限 10000 条滚动）；Trace <code>trace.get</code> 统计用量、预算与事件；前端运行页按模型/工具/审批/上下文/后台分类展示。</li>
+<li>交付物：<code>publish_file</code> / <code>artifact_publish</code> 发布文件或 http(s) URL 交付物；<code>artifacts</code> 表记录元数据与哈希，文件存放在数据目录 artifacts；API <code>/artifacts/{id}/content</code> 下载（仅本地/容器入口校验），广播 <code>artifact.created</code>。</li>
+</ul>
+<p><img alt="部署与评测：本地开发、Compose 与一次性容器" src="../diagrams/deployment.svg" /></p>
+<p class="caption">图：部署与评测：四种运行形态、基准容器细节与运行目录</p>
+<hr />
+<h2 id="十六代码阅读顺序">十六、代码阅读顺序</h2>
+<h3 id="1-推荐阅读路线">1. 推荐阅读路线</h3>
+<ol>
+<li><code>backend/ovi_agent/application.py</code>：先看 <code>_execute_run</code>（核心循环），再看 <code>_post_run</code>、审批与自动化。</li>
+<li><code>backend/ovi_agent/agent.py</code>：<code>ModelClient</code> 三种协议与 <code>ToolExecutor</code>。</li>
+<li><code>backend/ovi_agent/context.py</code>：上下文估算与压缩。</li>
+<li><code>backend/ovi_agent/runtime_policy.py</code>：预算与守卫。</li>
+<li><code>application.py</code> 内存/Wiki/任务 RPC → <code>memory*.py</code>、<code>wiki.py</code>、<code>tasks.py</code>、<code>permissions.py</code>、<code>sandbox.py</code>、<code>mcp.py</code>、<code>computer*.py</code>。</li>
+<li><code>skill_learning.py</code> → <code>skill_rsi.py</code> → <code>skill_trials.py</code> → <code>skill_dataset.py</code> → <code>skill_analysis.py</code> → <code>skill_runtime.py</code>。</li>
+<li>前端 <code>desktop/src/App.tsx</code>、<code>rpc.ts</code>、<code>RunExplorer.tsx</code>、<code>SkillExperiment.tsx</code>。</li>
+<li>测试 <code>backend/tests/</code>（每模块对应测试）。</li>
+</ol>
+<h3 id="2-目录职责">2. 目录职责</h3>
+<table>
+<thead>
+<tr>
+<th>目录/文件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>backend/ovi_agent/server.py</code></td>
+<td>FastAPI 入口、WS Hub、HTTP 端点、Host 生命周期</td>
+</tr>
+<tr>
+<td><code>application.py</code></td>
+<td>RPC 聚合、Run 循环、审批/自动化/检查点编排、post_run</td>
+</tr>
+<tr>
+<td><code>agent.py</code></td>
+<td>模型客户端、工具定义与执行器、SSRF 校验</td>
+</tr>
+<tr>
+<td><code>context.py</code></td>
+<td>token 估算、上下文组装/压缩、分隔符与摘要校验</td>
+</tr>
+<tr>
+<td><code>runtime_policy.py</code></td>
+<td>Run 预算三级、重复工具调用守卫</td>
+</tr>
+<tr>
+<td><code>database.py</code></td>
+<td>SQLite schema/迁移、备份、连接与 kv</td>
+</tr>
+<tr>
+<td><code>memory*.py</code></td>
+<td>记忆服务/搜索/存储（FTS5+向量+Markdown）</td>
+</tr>
+<tr>
+<td><code>wiki.py</code>、<code>tasks.py</code>、<code>evidence.py</code>、<code>checkpoint.py</code></td>
+<td>Wiki、Task、证据、检查点</td>
+</tr>
+<tr>
+<td><code>permissions.py</code>、<code>sandbox.py</code>、<code>secrets.py</code></td>
+<td>权限规则、沙箱、密钥存储</td>
+</tr>
+<tr>
+<td><code>mcp.py</code>、<code>computer*.py</code></td>
+<td>MCP 子进程、电脑操作与停滞守卫</td>
+</tr>
+<tr>
+<td><code>skill_*.py</code></td>
+<td>Skill 学习、RSI 评估协议、试跑、数据集、分析、运行时</td>
+</tr>
+<tr>
+<td><code>benchmark*.py</code></td>
+<td>SWE-bench/FeatureBench 批量推理</td>
+</tr>
+<tr>
+<td><code>desktop/src/</code>、<code>desktop/electron/</code></td>
+<td>桌面 UI、RPC 客户端、主进程与审批窗口</td>
+</tr>
+<tr>
+<td><code>native/macos-computer-helper/</code></td>
+<td>Swift 电脑操作辅助进程</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="十七项目面经">十七、项目面经</h2>
+<blockquote>
+<p>本项目为新项目，以下为基于代码实践的问答。</p>
+</blockquote>
+<p><strong>Q1：这个项目和「框架」有什么区别？</strong>
+A：提供的是模型之外的一套机制而不是抽象 DSL；核心是长任务可靠性（检查点、预算、审批、沙箱、上下文压缩）与知识治理（候选审核、RSI），所有环节可控、可测、可审计。</p>
+<p><strong>Q2：为什么不用 LangChain 之类？</strong>
+A：需要精确控制工具可见性、审批、上下文预算、恢复与审计；自研可以把关键行为写成测试可验证的不变量，并避免依赖演进的框架黑盒。</p>
+<p><strong>Q3：长任务为什么会失败，项目怎么防？</strong>
+A：上下文膨胀、重复循环、预算失控、崩溃中断、权限误用。对应：分层压缩 + 每步预算检查；重复调用/停滞守卫 + 三级预算 + max_steps；检查点与恢复；审批 + 沙箱 + 白名单 + Prompt Injection 审核。每项都有对应测试。</p>
+<p><strong>Q4：检查点保存什么？恢复会重复执行吗？</strong>
+A：保存模型消息、用量、下一步序号、任务 ID、激活工具、模型调用次数。恢复克隆状态创建新 Run，从下一步继续，不重放已完成工具；MCP 失败不重发并标记不确定。</p>
+<p><strong>Q5：上下文超了怎么办？</strong>
+A：先截断长工具结果（首尾保留）；仍超就保留近期片段、对旧前缀摘要并持久化；再不够就按用户轮次丢弃最早消息；仍超 max_input 则报错，防止静默超窗。工具调用与结果不拆散。</p>
+<p><strong>Q6：为什么工具要「激活」而不全给模型？</strong>
+A：工具声明占用上下文与选择成本；核心工具常驻，其余通过 <code>tool_catalog</code> 按能力检索激活（每次最多 8 个），避免一次性暴露几十个工具；恢复时能从检查点恢复已激活集合。</p>
+<p><strong>Q7：审批和沙箱怎么配合？</strong>
+A：审批决定是否允许某次操作（含作用域与完整参数 HMAC 绑定），沙箱限定操作能触达的范围（路径、环境变量、Seatbelt）。沙箱不可用时直接拒绝，不降级。</p>
+<p><strong>Q8：怎么防止 Agent 被 Prompt Injection 影响？</strong>
+A：外部内容视为数据；自动扫描只预标记；记忆/Wiki/Skill 必须人工审核 5 项；来源必须可验证；隔离即不进入上下文；评测模式禁用网络/搜索类工具。</p>
+<p><strong>Q9：Skill 自进化如何避免越改越差？</strong>
+A：只允许单点编辑（锚点唯一）；dev 集上 A/B；在冻结后再测回归集和留出集；发布门槛包括 ≥8 个留出任务、重复 ≥2、bootstrap 95% 区间下界 &gt;0、符号检验、token/调用增幅上限、家族不退化和不劣于无 Skill；再做消融与 Shapley 归因；人工复核加 winner 哈希一致性；可回滚。留出样本此前暴露过会拒绝使用。</p>
+<p><strong>Q10：自动化如何保证不重复触发？</strong>
+A：认领 occurrence 在单个 <code>BEGIN IMMEDIATE</code> 事务中检查 <code>automation_occurrences</code> 唯一键和未完成同源 Run，再创建 Run 并更新下次时间；重启时 running 标 interrupted、仅 pending 恢复一次。</p>
+<p><strong>Q11：记忆满了怎么办？</strong>
+A：active 上限 50；维护模型从按保留分数排序的候选里选择归档/延后，最多归档超出数量；无模型时记录 deferred 不擅自处理；归档可恢复。</p>
+<p><strong>Q12：评测模式有什么特殊处理？</strong>
+A：<code>OVI_AGENT_BENCHMARK_CONTAINER</code> 只在 worker 进程中生效；工具锁定为 <code>read_file/list_files/write_file/shell</code> 四个本地仓库工具，禁止搜索等工具，避免找答案；每题一次性 Docker 容器并挂载只读后端目录。</p>
+<p><strong>Q13：前后端怎么通信？</strong>
+A：WebSocket 上 JSON-RPC 2.0；前端 <code>rpc.ts</code> 维护请求 ID 与 pending、超时（长任务 30 分钟）、重连后拒绝旧请求；Host 通过 Hub 广播事件，前端按事件类型失效 React Query 缓存；流式 token 走 <code>assistant_delta</code>/<code>reasoning_delta</code>。</p>
+<p><strong>Q14：这个项目有哪些可扩展点？</strong>
+A：新增工具或 MCP；新增记忆/Wiki 来源类型；扩展 RSI 执行引擎（fixture/runtime/docker）；新增模型协议；扩展审批策略与作用域；扩展桌面端视图；后续可加多 Agent 编排与任务图。</p>
+<hr />
+<hr />
+<h2 id="附录架构图索引">附录：架构图索引</h2>
+<p>所有图均为程序化生成的 SVG（<code>docs/diagrams/build_diagrams.py</code>），风格为「彩色分层容器 + 白色卡片 + 少量箭头」。</p>
+<table>
+<thead>
+<tr>
+<th>图</th>
+<th>内容</th>
+<th>文档位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>architecture-overview.svg</code></td>
+<td>整体架构（六层）</td>
+<td>一、六</td>
+</tr>
+<tr>
+<td><code>run-loop.svg</code></td>
+<td>一次 Run 的执行闭环与守卫</td>
+<td>4.1、7.2</td>
+</tr>
+<tr>
+<td><code>desktop-ui.svg</code></td>
+<td>桌面端八视图与事件刷新</td>
+<td>五</td>
+</tr>
+<tr>
+<td><code>rpc-protocol.svg</code></td>
+<td>WebSocket + JSON-RPC 生命周期</td>
+<td>7.3</td>
+</tr>
+<tr>
+<td><code>model-client.svg</code></td>
+<td>三种协议、角色模型、流式用量</td>
+<td>八.3</td>
+</tr>
+<tr>
+<td><code>context-governance.svg</code></td>
+<td>上下文治理总览</td>
+<td>九.4</td>
+</tr>
+<tr>
+<td><code>compression-pipeline.svg</code></td>
+<td>压缩四道闸门（阈值与不变量）</td>
+<td>九.4</td>
+</tr>
+<tr>
+<td><code>memory-system.svg</code></td>
+<td>四层记忆与候选生命周期</td>
+<td>十</td>
+</tr>
+<tr>
+<td><code>memory-storage.svg</code></td>
+<td>Markdown / SQLite 双存储</td>
+<td>十</td>
+</tr>
+<tr>
+<td><code>post-run.svg</code></td>
+<td>post_run 反思、维护、Skill 学习</td>
+<td>十.2</td>
+</tr>
+<tr>
+<td><code>task-state.svg</code></td>
+<td>Task Spec 版本与绑定</td>
+<td>十.3</td>
+</tr>
+<tr>
+<td><code>plan-mode.svg</code></td>
+<td>计划模式与两道关口</td>
+<td>11.3</td>
+</tr>
+<tr>
+<td><code>run-state.svg</code></td>
+<td>状态机、检查点与恢复</td>
+<td>12.1</td>
+</tr>
+<tr>
+<td><code>tool-governance.svg</code></td>
+<td>三层工具、检查顺序、双层边界</td>
+<td>十三</td>
+</tr>
+<tr>
+<td><code>tool-catalog.svg</code></td>
+<td>tool_catalog 激活流程</td>
+<td>八.4</td>
+</tr>
+<tr>
+<td><code>approval-flow.svg</code></td>
+<td>审批判定与生命周期</td>
+<td>十三.1</td>
+</tr>
+<tr>
+<td><code>security-layers.svg</code></td>
+<td>安全纵深四层</td>
+<td>十三.2</td>
+</tr>
+<tr>
+<td><code>mcp-flow.svg</code></td>
+<td>MCP 进程、命名权限、故障边界</td>
+<td>14.1</td>
+</tr>
+<tr>
+<td><code>skill-rsi.svg</code></td>
+<td>Skill 自进化 RSI 闭环</td>
+<td>14.3</td>
+</tr>
+<tr>
+<td><code>rsi-engines.svg</code></td>
+<td>fixture / runtime / docker 引擎</td>
+<td>14.3</td>
+</tr>
+<tr>
+<td><code>automation-flow.svg</code></td>
+<td>调度循环与重启恢复</td>
+<td>15.1</td>
+</tr>
+<tr>
+<td><code>deployment.svg</code></td>
+<td>部署形态与基准容器</td>
+<td>十五</td>
+</tr>
+<tr>
+<td><code>computer-flow.svg</code></td>
+<td>观察-行动循环与停滞守卫</td>
+<td>4.4</td>
+</tr>
+<tr>
+<td><code>observability.svg</code></td>
+<td>事件流、Trace 与证据</td>
+<td>7.7</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><em>本文档基于 Ovi-Agent 当前仓库实现整理，所有名称、变量、路径均使用项目现名（Ovi-Agent / OVI_AGENT_</em> / ovi_agent / ovi-agent）。*</p>
+  </main>
+</div>
+<button class="totop" aria-label="回到顶部" title="回到顶部">↑</button>
+<script>
+(function(){
+  var bars = document.querySelectorAll('.sidebar a[href^="#"]');
+  var map = new Map();
+  bars.forEach(function(a){ map.set(decodeURIComponent(a.getAttribute('href')).slice(1), a); });
+  var heads = Array.prototype.slice.call(document.querySelectorAll('.content h2[id], .content h3[id]'));
+  function mark(id){
+    bars.forEach(function(a){ a.classList.remove('active'); });
+    var hit = null;
+    for (var i = 0; i < heads.length; i++) {
+      if (heads[i].id === id) { hit = heads[i]; break; }
+    }
+    if (!hit) return;
+    var link = map.get(hit.id);
+    if (link) {
+      link.classList.add('active');
+      var top = document.querySelector('.sidebar');
+      var y = link.offsetTop - top.offsetTop - 90;
+      if (y > 0) top.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting) mark(e.target.id); });
+  }, { rootMargin: '-70px 0px -76% 0px', threshold: 0 });
+  heads.forEach(function(h){ io.observe(h); });
+  var btn = document.querySelector('.totop');
+  if (btn) {
+    window.addEventListener('scroll', function(){
+      btn.classList.toggle('show', window.scrollY > 600);
+    });
+    btn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  }
+})();
+</script>
+</body>
+</html>

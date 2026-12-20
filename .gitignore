@@ -43,4 +43,4 @@ docs/diagrams/*.png
 desktop/.mmcheck/
 
 # Docs site preview screenshots
-docs/_preview.png
+docs/_preview*.png
