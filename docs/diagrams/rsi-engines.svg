@@ -27,8 +27,8 @@
 <circle cx="497.4" cy="30" r="5" fill="#D64550"/>
 <text x="507.4" y="34" font-size="12" fill="#5B6B82">外部与评测</text>
 <text x="1492" y="30" font-size="12" fill="#94A3B8" text-anchor="end">RSI 评估引擎 · fixture / runtime / docker 与数据集重建</text>
-<linearGradient id="g71" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FAF8FF"/><stop offset="1" stop-color="#F1EBFF"/></linearGradient>
-<rect x="28" y="56" width="1444" height="184" rx="24" fill="url(#g71)" stroke="#D5C8F8" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g72" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FAF8FF"/><stop offset="1" stop-color="#F1EBFF"/></linearGradient>
+<rect x="28" y="56" width="1444" height="184" rx="24" fill="url(#g72)" stroke="#D5C8F8" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="70" width="26" height="26" rx="9" fill="#6D4AE0"/>
 <text x="57" y="87.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">A</text>
 <text x="78" y="86" font-size="14.5" font-weight="700" fill="#6D4AE0">三档执行引擎</text>
@@ -51,8 +51,8 @@
 <text x="1017.6666666666666" y="155.5" font-size="11.2" fill="#64748B">ovi-agent:rsi 容器</text>
 <text x="1017.6666666666666" y="170.7" font-size="11.2" fill="#64748B">--network=none --read-only</text>
 <text x="1017.6666666666666" y="185.9" font-size="11.2" fill="#64748B">--user 10001 tmpfs /tmp 96m</text>
-<linearGradient id="g72" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F7FBFF"/><stop offset="1" stop-color="#EAF3FF"/></linearGradient>
-<rect x="28" y="268" width="700" height="258" rx="24" fill="url(#g72)" stroke="#C4DBFB" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g73" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F7FBFF"/><stop offset="1" stop-color="#EAF3FF"/></linearGradient>
+<rect x="28" y="268" width="700" height="258" rx="24" fill="url(#g73)" stroke="#C4DBFB" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="282" width="26" height="26" rx="9" fill="#2563EB"/>
 <text x="57" y="299.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">B</text>
 <text x="78" y="298" font-size="14.5" font-weight="700" fill="#2563EB">数据集重建</text>
@@ -73,8 +73,8 @@
 <rect x="57" y="481" width="4.5" height="18" rx="2.25" fill="#2563EB"/>
 <text x="71" y="494.8" font-size="13.2" font-weight="700" fill="#1F2937">默认参数</text>
 <text x="695" y="494.8" font-size="10.6" fill="#64748B" text-anchor="end">runtime 引擎 · rounds 2 · repeats 2 · max_steps 10</text>
-<linearGradient id="g73" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F4FDF9"/><stop offset="1" stop-color="#E6F8F0"/></linearGradient>
-<rect x="756" y="268" width="716" height="258" rx="24" fill="url(#g73)" stroke="#B4E5D0" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g74" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F4FDF9"/><stop offset="1" stop-color="#E6F8F0"/></linearGradient>
+<rect x="756" y="268" width="716" height="258" rx="24" fill="url(#g74)" stroke="#B4E5D0" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="772" y="282" width="26" height="26" rx="9" fill="#0E9F6E"/>
 <text x="785" y="299.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">C</text>
 <text x="806" y="298" font-size="14.5" font-weight="700" fill="#0E9F6E">评测流水线</text>

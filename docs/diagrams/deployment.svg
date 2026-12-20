@@ -27,8 +27,8 @@
 <circle cx="497.4" cy="30" r="5" fill="#D64550"/>
 <text x="507.4" y="34" font-size="12" fill="#5B6B82">外部与评测</text>
 <text x="1492" y="30" font-size="12" fill="#94A3B8" text-anchor="end">部署与评测 · 本地开发、Compose 与一次性容器</text>
-<linearGradient id="g74" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F7FBFF"/><stop offset="1" stop-color="#EAF3FF"/></linearGradient>
-<rect x="28" y="56" width="1444" height="184" rx="24" fill="url(#g74)" stroke="#C4DBFB" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g75" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F7FBFF"/><stop offset="1" stop-color="#EAF3FF"/></linearGradient>
+<rect x="28" y="56" width="1444" height="184" rx="24" fill="url(#g75)" stroke="#C4DBFB" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="70" width="26" height="26" rx="9" fill="#2563EB"/>
 <text x="57" y="87.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">A</text>
 <text x="78" y="86" font-size="14.5" font-weight="700" fill="#2563EB">四种运行形态</text>
@@ -57,8 +57,8 @@
 <text x="1136.0" y="154.5" font-size="10.8" fill="#64748B">ovi-agent:rsi</text>
 <text x="1136.0" y="169.3" font-size="10.8" fill="#64748B">无网络只读 + tmpfs</text>
 <text x="1136.0" y="184.1" font-size="10.8" fill="#64748B">仅 stdio 交换模型消息</text>
-<linearGradient id="g75" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFFBF3"/><stop offset="1" stop-color="#FEF2DF"/></linearGradient>
-<rect x="28" y="266" width="700" height="258" rx="24" fill="url(#g75)" stroke="#F5D9AE" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g76" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFFBF3"/><stop offset="1" stop-color="#FEF2DF"/></linearGradient>
+<rect x="28" y="266" width="700" height="258" rx="24" fill="url(#g76)" stroke="#F5D9AE" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="280" width="26" height="26" rx="9" fill="#C97A0A"/>
 <text x="57" y="297.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">B</text>
 <text x="78" y="296" font-size="14.5" font-weight="700" fill="#C97A0A">基准容器细节</text>
@@ -79,8 +79,8 @@
 <rect x="57" y="479" width="4.5" height="18" rx="2.25" fill="#C97A0A"/>
 <text x="71" y="492.8" font-size="13.2" font-weight="700" fill="#1F2937">镜像来源</text>
 <text x="695" y="492.8" font-size="10.6" fill="#64748B" text-anchor="end">SWE-bench 用 row.image_name；FeatureBench 校验 /root/my_repo</text>
-<linearGradient id="g76" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F4FDF9"/><stop offset="1" stop-color="#E6F8F0"/></linearGradient>
-<rect x="756" y="266" width="716" height="258" rx="24" fill="url(#g76)" stroke="#B4E5D0" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g77" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F4FDF9"/><stop offset="1" stop-color="#E6F8F0"/></linearGradient>
+<rect x="756" y="266" width="716" height="258" rx="24" fill="url(#g77)" stroke="#B4E5D0" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="772" y="280" width="26" height="26" rx="9" fill="#0E9F6E"/>
 <text x="785" y="297.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">C</text>
 <text x="806" y="296" font-size="14.5" font-weight="700" fill="#0E9F6E">运行目录与持久化</text>

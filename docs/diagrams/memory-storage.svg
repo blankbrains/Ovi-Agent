@@ -27,8 +27,8 @@
 <circle cx="497.4" cy="30" r="5" fill="#D64550"/>
 <text x="507.4" y="34" font-size="12" fill="#5B6B82">外部与评测</text>
 <text x="1492" y="30" font-size="12" fill="#94A3B8" text-anchor="end">记忆存储 · Markdown 持久源与 SQLite 投影</text>
-<linearGradient id="g65" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F7FBFF"/><stop offset="1" stop-color="#EAF3FF"/></linearGradient>
-<rect x="28" y="56" width="1444" height="174" rx="24" fill="url(#g65)" stroke="#C4DBFB" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g66" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F7FBFF"/><stop offset="1" stop-color="#EAF3FF"/></linearGradient>
+<rect x="28" y="56" width="1444" height="174" rx="24" fill="url(#g66)" stroke="#C4DBFB" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="70" width="26" height="26" rx="9" fill="#2563EB"/>
 <text x="57" y="87.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">A</text>
 <text x="78" y="86" font-size="14.5" font-weight="700" fill="#2563EB">双存储</text>
@@ -48,8 +48,8 @@
 <text x="1017.6666666666666" y="137" font-size="14" font-weight="700" fill="#1F2937">安全校验</text>
 <text x="1017.6666666666666" y="155" font-size="11" fill="#64748B">文件名 32 位 hex · 拒绝符号链接 · 单文件 ≤ 512KB</text>
 <text x="1017.6666666666666" y="170" font-size="11" fill="#64748B">front matter 的 id 必须与文件名一致</text>
-<linearGradient id="g66" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFFBF3"/><stop offset="1" stop-color="#FEF2DF"/></linearGradient>
-<rect x="28" y="256" width="700" height="258" rx="24" fill="url(#g66)" stroke="#F5D9AE" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g67" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFFBF3"/><stop offset="1" stop-color="#FEF2DF"/></linearGradient>
+<rect x="28" y="256" width="700" height="258" rx="24" fill="url(#g67)" stroke="#F5D9AE" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="270" width="26" height="26" rx="9" fill="#C97A0A"/>
 <text x="57" y="287.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">B</text>
 <text x="78" y="286" font-size="14.5" font-weight="700" fill="#C97A0A">写入与一致性</text>
@@ -70,8 +70,8 @@
 <rect x="57" y="469" width="4.5" height="18" rx="2.25" fill="#C97A0A"/>
 <text x="71" y="482.8" font-size="13.2" font-weight="700" fill="#1F2937">容量维护</text>
 <text x="695" y="482.8" font-size="10.6" fill="#64748B" text-anchor="end">active &gt; 50 → 维护模型按保留分数 archive/defer</text>
-<linearGradient id="g67" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F4FDF9"/><stop offset="1" stop-color="#E6F8F0"/></linearGradient>
-<rect x="756" y="256" width="716" height="258" rx="24" fill="url(#g67)" stroke="#B4E5D0" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g68" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#F4FDF9"/><stop offset="1" stop-color="#E6F8F0"/></linearGradient>
+<rect x="756" y="256" width="716" height="258" rx="24" fill="url(#g68)" stroke="#B4E5D0" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="772" y="270" width="26" height="26" rx="9" fill="#0E9F6E"/>
 <text x="785" y="287.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">C</text>
 <text x="806" y="286" font-size="14.5" font-weight="700" fill="#0E9F6E">重建与降级</text>

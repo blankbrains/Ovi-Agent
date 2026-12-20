@@ -27,8 +27,8 @@
 <circle cx="497.4" cy="30" r="5" fill="#D64550"/>
 <text x="507.4" y="34" font-size="12" fill="#5B6B82">外部与评测</text>
 <text x="1492" y="30" font-size="12" fill="#94A3B8" text-anchor="end">安全纵深 · 审批、沙箱、密钥与内容治理</text>
-<linearGradient id="g68" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFF6F6"/><stop offset="1" stop-color="#FEEAEC"/></linearGradient>
-<rect x="28" y="56" width="1444" height="174" rx="24" fill="url(#g68)" stroke="#F5C4C8" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g69" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFF6F6"/><stop offset="1" stop-color="#FEEAEC"/></linearGradient>
+<rect x="28" y="56" width="1444" height="174" rx="24" fill="url(#g69)" stroke="#F5C4C8" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="70" width="26" height="26" rx="9" fill="#D64550"/>
 <text x="57" y="87.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">A</text>
 <text x="78" y="86" font-size="14.5" font-weight="700" fill="#D64550">四层纵深</text>
@@ -53,8 +53,8 @@
 <text x="1136.0" y="137" font-size="14" font-weight="700" fill="#1F2937">④ 内容与注入</text>
 <text x="1136.0" y="155" font-size="11" fill="#64748B">外部文本视为数据</text>
 <text x="1136.0" y="170" font-size="11" fill="#64748B">扫描预标记 + 人工五检</text>
-<linearGradient id="g69" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFFBF3"/><stop offset="1" stop-color="#FEF2DF"/></linearGradient>
-<rect x="28" y="256" width="880" height="258" rx="24" fill="url(#g69)" stroke="#F5D9AE" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g70" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FFFBF3"/><stop offset="1" stop-color="#FEF2DF"/></linearGradient>
+<rect x="28" y="256" width="880" height="258" rx="24" fill="url(#g70)" stroke="#F5D9AE" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="44" y="270" width="26" height="26" rx="9" fill="#C97A0A"/>
 <text x="57" y="287.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">B</text>
 <text x="78" y="286" font-size="14.5" font-weight="700" fill="#C97A0A">关键实现</text>
@@ -75,8 +75,8 @@
 <rect x="57" y="469" width="4.5" height="18" rx="2.25" fill="#C97A0A"/>
 <text x="71" y="482.8" font-size="13.2" font-weight="700" fill="#1F2937">注入</text>
 <text x="875" y="482.8" font-size="10.6" fill="#64748B" text-anchor="end">scan_knowledge 正则扫描密钥与注入模式，命中不允许审核通过</text>
-<linearGradient id="g70" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FAF8FF"/><stop offset="1" stop-color="#F1EBFF"/></linearGradient>
-<rect x="936" y="256" width="536" height="258" rx="24" fill="url(#g70)" stroke="#D5C8F8" stroke-width="1.6" filter="url(#shadowBox)"/>
+<linearGradient id="g71" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#FAF8FF"/><stop offset="1" stop-color="#F1EBFF"/></linearGradient>
+<rect x="936" y="256" width="536" height="258" rx="24" fill="url(#g71)" stroke="#D5C8F8" stroke-width="1.6" filter="url(#shadowBox)"/>
 <rect x="952" y="270" width="26" height="26" rx="9" fill="#6D4AE0"/>
 <text x="965" y="287.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">C</text>
 <text x="986" y="286" font-size="14.5" font-weight="700" fill="#6D4AE0">Seatbelt profile 要点</text>
