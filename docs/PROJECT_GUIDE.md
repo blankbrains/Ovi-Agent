@@ -105,12 +105,12 @@
 **Ovi-Agent** 是一套从零实现的长任务本地 AI Agent Harness。它不依赖 LangChain 等 Agent 框架，自己实现了一个完整的 Agent 运行时与配套的桌面工作台：
 
 - **Electron 桌面端**：对话、任务看板、自动化、审批、交付物、电脑操作、记忆治理、Skill 实验展示等 8 个视图。
-- **Python Host（FastAPI + WebSocket）**：通过 JSON-RPC 2.0 暴露约 70 个方法，承载 Agent 执行循环、审批门、检查点、上下文治理、记忆、工具执行与 MCP。
+- **Python Host（FastAPI + WebSocket）**：通过 JSON-RPC 2.0 暴露 68 个方法，承载 Agent 执行循环、审批门、检查点、上下文治理、记忆、工具执行与 MCP。
 - **长任务可靠执行**：Run 生命周期状态机、检查点、中断/恢复、Token 与模型调用双维度预算、重复调用与停滞守卫、证据存档与完整 Trace。
 - **记忆与知识治理**：长期记忆、核心记忆、项目 Wiki、Task Spec，全部采用「候选 → 人工审核 → 生效」流程；SQLite + Markdown 双存储，FTS5 关键词召回与可选向量召回融合。
 - **扩展与自进化**：MCP Server 管理、Skill 安装/版本/恢复，以及「重复成功任务 → Skill 候选 → 人工审核 → 受控 A/B 评测（RSI）→ 发布/回滚」的学习闭环。
 - **安全边界**：权限持久化规则（HMAC 绑定完整参数与作用域）、macOS Seatbelt 沙箱、SSRF 防护、MCP 工作区约束、Windows Keychain/DPAPI 与 macOS Keychain 密钥存储。
-- **真实评测与工程基线**：可通过一次性 Docker 容器跑 SWE-bench Verified / FeatureBench，且评测模式下强制锁定本地仓库工具；93 个后端用例、14 个前端用例、ruff/typecheck/compileall 全绿。
+- **真实评测与工程基线**：可通过一次性 Docker 容器跑 SWE-bench Verified / FeatureBench，且评测模式下强制锁定本地仓库工具；92 个后端用例（另 1 个跳过）、14 个前端用例、ruff/typecheck/compileall 全绿。
 
 一句话：**一个把「模型之外的一切」做扎实的 Agent Harness——让 Agent 能长跑、可恢复、可审计、且能从经验中学习。**
 
@@ -136,12 +136,12 @@
 
 - **项目描述**：从零实现的长任务本地 Agent Harness，包含 Python Host 与 Electron 桌面端，覆盖 Agent Loop、上下文治理、审批沙箱、记忆/任务/Wiki/Skill 全链路的知识治理，以及人类门控的 Skill 自进化闭环。
 - **技术要点**：
-  - 设计并实现多协议模型客户端（OpenAI Chat/Responses、Anthropic Messages）与流式工具调用循环；实现 70+ JSON-RPC 方法与 WebSocket 事件推送的 Host。
+  - 设计并实现多协议模型客户端（OpenAI Chat/Responses、Anthropic Messages）与流式工具调用循环；实现 68 个 JSON-RPC 方法与 WebSocket 事件推送的 Host。
   - 实现 Run 生命周期与检查点/中断恢复机制；以 Token 与模型调用数为维度的三级预算与收尾策略，配合重复调用与电脑操作停滞守卫，避免长任务失控。
   - 设计分层上下文预算与压缩策略（工具结果截断、滚动摘要、预算计算与 Trace 指标）；实现长期记忆（SQLite FTS5 + 向量 RRF 融合 + Markdown 持久化）、核心记忆、项目 Wiki 与 Task Spec 的候选-审核-版本化治理。
   - 实现人类门控的 Skill 自进化（RSI）：成功轨迹提炼候选 → 审核 → 开发/回归/留出三阶段评测 → 统计检验与消融归因 → 发布/回滚；提供 fixture/runtime/docker 三种受控执行环境。
   - 实现权限审批模型（作用域 + HMAC 参数绑定）、macOS Seatbelt 沙箱与进程环境白名单、SSRF 防护、密钥 Keychain/DPAPI 存储；通过 Docker 容器化支持 SWE-bench/FeatureBench 基准评测。
-- **成果**：后端 93 个用例 + 前端 14 个用例与静态检查全部通过；支持 Docker Compose 一键部署与真实基准评测。
+- **成果**：后端 92 个用例（1 个跳过）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 一键部署与真实基准评测。
 
 ---
 
