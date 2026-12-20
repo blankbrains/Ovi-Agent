@@ -298,6 +298,7 @@ tbody tr:last-child td{border-bottom:0}
 <p><strong>写给第一次接触这个项目的人。</strong> 这份文档假设你只懂一点点编程，不认识 Agent、RPC、SQLite、MCP 也没关系——每个名词第一次出现时都会用大白话解释，并尽量配一张图。读完你应该能回答三个问题：<strong>它是什么、为什么这样设计、代码里每一块在干什么。</strong></p>
 <p>阅读顺序建议：先读「一、二」建立概念 → 再看「六、七、八」理解骨架 → 然后「四、九~十五」逐个模块深入 → 最后「十六、十七」用来复习和面试。</p>
 <p>全文配 <strong>30 张彩色分层架构图</strong>（<code>docs/diagrams/*.svg</code>，每张图下面都有文字说明），其中 6 张是专门给新手的导览图（<code>beginner-*.svg</code>）。</p>
+<p>关键机制在讲解的正文位置直接附上<strong>核心源码节选</strong>（标注 <code>backend/ovi_agent/&lt;文件&gt; · &lt;类/函数&gt;</code>，只保留主干、<code>...</code> 表示省略），覆盖执行循环、三级预算、上下文压缩、模型流式调用、工具门禁、审批 HMAC、沙箱、检查点恢复、记忆检索与审核、自动化幂等认领、Skill RSI 统计门槛。</p>
 <p>技术栈：Python 3.11+、FastAPI + uvicorn、aiosqlite、SQLite schema v6（21 张表 + FTS5）、Electron 桌面端。</p>
 </blockquote>
 <hr />
@@ -868,6 +869,45 @@ export OVI_AGENT_QWEN_API_KEY=sk-...
 <li><strong>检查点必须在模型调用之前</strong>：这样请求中途崩了，能从这个输入边界恢复。</li>
 <li><strong>工具执行后要更新检查点</strong>：这样「已经执行完的工具调用」不会在恢复时重跑。</li>
 </ul>
+<p><strong>对应代码（<code>_execute_run</code> 主循环脊干，原文节选，<code>...</code> 表示省略）</strong>：</p>
+<pre><code class="language-python"># backend/ovi_agent/application.py · _execute_run
+# 每轮固定按“预算检查 → 上下文准备 → 模型调用 → 工具执行 → 检查点”推进。
+for steps in range(start_step, self.settings.max_steps + 1):
+    # ① 预算检查：超限立刻停止；warning 发事件；finalizing 进入无工具收尾
+    budget_decision = self.run_budget.evaluate(total, model_calls)
+    if budget_decision.exceeded:
+        raise RuntimePolicyError(f&quot;Run budget exceeded by {budget_decision.reason}&quot;, stop_reason=&quot;run_budget&quot;)
+    force_final = budget_decision.should_finalize
+    base_tools, extra_tools = tools.tool_definitions(run[&quot;mode&quot;])
+    if force_final:                      # 收尾轮：收回工具声明 + 追加“不要调工具”的系统指令
+        base_tools, extra_tools = [], []
+    step_context = await self.context_manager.prepare_step(
+        messages=model_messages, provider=..., model=...,
+        tool_schema_tokens=tool_schema_tokens, summarizer=...)
+    ...
+    # ② 模型请求前存检查点（next_step=steps）：中断后可从这个输入边界重放
+    await self.checkpoints.save(run_id=run[&quot;id&quot;], conversation_id=run[&quot;conversation_id&quot;], sequence=steps,
+        state={&quot;model_messages&quot;: model_messages, &quot;usage&quot;: total, &quot;next_step&quot;: steps,
+               &quot;plan_task_id&quot;: plan_task_id, &quot;activated_tools&quot;: sorted(tools.activated_tools),
+               &quot;model_calls&quot;: model_calls})
+    # ③ 模型调用 + 累加 usage + 调用后再检查一次预算
+    reply = await model.complete(request_messages, extra_tools, base_tools,
+                                 on_text_delta=on_text_delta, on_reasoning_delta=on_reasoning_delta)
+    model_calls += 1
+    for key in total: total[key] += reply.usage.get(key, 0)
+    ...
+    if not reply.tool_calls:
+        final = reply.content or &quot;&quot;
+        break
+    # ④ 逐个执行工具（同一轮不并行）：写 tool 消息、事件、证据
+    for call in reply.tool_calls:
+        output = await tools.execute(run[&quot;id&quot;], call[&quot;name&quot;], call[&quot;arguments&quot;], call[&quot;id&quot;], mode=run[&quot;mode&quot;])
+        tool_message = {&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: output or error or &quot;&quot;,
+                        &quot;name&quot;: call[&quot;name&quot;], &quot;tool_call_id&quot;: call[&quot;id&quot;]}    # 空输出必须 &quot;&quot;，不能 null
+        ...
+    # ⑤ 工具后的检查点（next_step=steps+1）：已执行完的工具不会在恢复时重跑
+    await self.checkpoints.save(..., sequence=steps, state={..., &quot;next_step&quot;: steps + 1, ...})
+</code></pre>
 <p><strong>一次真实的 trace 长什么样？</strong>（来自实测，简化版）</p>
 <pre><code>step=1  model_request    request_sha256=7522...   (工具声明 11 个，历史 1 条)
         assistant_message  tool_calls=[list_files {&quot;path&quot;:&quot;.&quot;}]
@@ -892,6 +932,26 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 <li><strong>Anthropic Messages</strong>：<code>/messages</code>，把 system 抽成顶层字段、tool 结果转 <code>tool_result</code> 块、assistant tool_calls 转 <code>tool_use</code> 块；流式解析 <code>message_start / content_block_start / content_block_delta / message_delta</code>。</li>
 </ul>
 <p>usage 归一化（含 OpenAI <code>cached_tokens</code>、<code>prompt_cache_hit_tokens</code>、Anthropic <code>cache_read</code> / <code>cache_creation</code>，输入总量把缓存 token 计入）。</p>
+<p>模型调用里最值得看的一段是 OpenAI Chat 的流式请求（<code>agent.py</code> 的 <code>_stream_chat</code>）：<code>stream_options.include_usage</code> 只有 DashScope 网关会拒绝，其它网关必须带上，否则流式响应的 usage 全是 0（实测踩过的坑）：</p>
+<pre><code class="language-python"># backend/ovi_agent/agent.py · ModelClient._stream_chat
+request_body = {**body, &quot;stream&quot;: True}
+# 仅 DashScope 网关会拒绝 stream_options；其它 OpenAI 兼容网关保留以获取流式 usage。
+if &quot;dashscope&quot; not in base_url.lower():
+    request_body[&quot;stream_options&quot;] = {&quot;include_usage&quot;: True}
+...
+async for line in response.aiter_lines():      # SSE：逐行读 &quot;data: {...}&quot;
+    if not line.startswith(&quot;data:&quot;):
+        continue
+    raw = line[5:].strip()
+    if raw == &quot;[DONE]&quot;:
+        break
+    chunk = json.loads(raw)
+    if chunk.get(&quot;usage&quot;):
+        usage = chunk[&quot;usage&quot;]            # 末尾的 usage chunk 没有 choices
+    delta = (chunk.get(&quot;choices&quot;) or [{}])[0].get(&quot;delta&quot;) or {}
+    if delta.get(&quot;content&quot;):
+        text_parts.append(str(delta[&quot;content&quot;]))
+</code></pre>
 <h3 id="4-长任务逐轮整理上下文">4. 长任务逐轮整理上下文</h3>
 <p>见第九节。每步 <code>prepare_step</code> 先截断长工具结果，再超预算时摘要旧前缀并保留近期消息，最后才按用户轮次丢弃最早消息；任何阶段超 <code>max_input</code> 抛错。</p>
 <h3 id="5-循环约束">5. 循环约束</h3>
@@ -936,6 +996,46 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 </tr>
 </tbody>
 </table>
+<p>三级预算和重复调用守卫都写在 <code>runtime_policy.py</code> 里，逻辑很短、可以直接读：</p>
+<pre><code class="language-python"># backend/ovi_agent/runtime_policy.py · RunBudgetConfig / RunBudget.evaluate
+@dataclass(frozen=True)
+class RunBudgetConfig:
+    warning_tokens: int = 80_000
+    finalization_tokens: int = 100_000
+    hard_tokens: int = 120_000
+    warning_model_calls: int = 16
+    finalization_model_calls: int = 20
+    hard_model_calls: int = 24
+    def __post_init__(self) -&gt; None:   # 构造时就校验三级阈值严格递增
+        if not (0 &lt; self.warning_tokens &lt; self.finalization_tokens &lt; self.hard_tokens):
+            raise ValueError(&quot;token budget thresholds must increase&quot;)
+        ...
+
+def evaluate(self, usage: dict[str, int], model_calls: int) -&gt; BudgetDecision:
+    tokens = int(usage.get(&quot;input_tokens&quot;, 0)) + int(usage.get(&quot;output_tokens&quot;, 0))
+    if tokens &gt;= self.config.hard_tokens or model_calls &gt;= self.config.hard_model_calls:
+        reason = &quot;tokens&quot; if tokens &gt;= self.config.hard_tokens else &quot;model_calls&quot;
+        return BudgetDecision(&quot;exceeded&quot;, reason, tokens, model_calls)      # → 抛错终止
+    if tokens &gt;= self.config.finalization_tokens or model_calls &gt;= self.config.finalization_model_calls:
+        return BudgetDecision(&quot;finalizing&quot;, ..., tokens, model_calls)      # → 无工具收尾轮
+    if tokens &gt;= self.config.warning_tokens or model_calls &gt;= self.config.warning_model_calls:
+        return BudgetDecision(&quot;warning&quot;, ..., tokens, model_calls)         # → 只发事件
+    return BudgetDecision(&quot;normal&quot;, None, tokens, model_calls)
+
+# backend/ovi_agent/runtime_policy.py · RepeatedToolCallGuard.observe
+def observe(self, calls: list[dict[str, Any]]) -&gt; None:
+    normalized = [{&quot;name&quot;: str(c.get(&quot;name&quot;) or &quot;&quot;),
+                   &quot;arguments&quot;: c.get(&quot;arguments&quot;) if isinstance(c.get(&quot;arguments&quot;), dict) else {}}
+                  for c in calls]
+    encoded = json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(&quot;,&quot;, &quot;:&quot;))
+    signature = hashlib.sha256(encoded.encode()).hexdigest()     # 参数键序无关的调用签名
+    if signature == self._last_signature:
+        self._count += 1
+    else:
+        self._last_signature, self._count = signature, 1
+    if self._count &gt;= self.limit:                                # 默认 3 轮相同调用
+        raise RuntimePolicyError(..., stop_reason=&quot;repeated_tool_call&quot;)
+</code></pre>
 <h3 id="6-中断恢复">6. 中断恢复</h3>
 <p>见 4.3。检查点保存于每个模型请求前与每轮工具执行后；<code>run.recover</code> 克隆检查点并继承 <code>usage</code>、<code>model_calls</code>、<code>activated_tools</code>。</p>
 <h3 id="7-怎样知道-agent-实际做了什么">7. 怎样知道 Agent 实际做了什么</h3>
@@ -964,7 +1064,55 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 → 审批/权限规则 → 参数解析与沙箱路径解析 → 执行
 </code></pre>
 <p>未激活工具会得到 <code>Tool X is not active; call tool_catalog first</code>；未通过审批返回 <code>Denied by user</code>。</p>
+<p><strong>对应代码（<code>ToolExecutor.execute</code> 的门禁顺序，<code>agent.py</code>）</strong>：先卡 benchmark / plan 白名单，再看工具是否可见（激活），最后才进入审批与执行：</p>
+<pre><code class="language-python"># backend/ovi_agent/agent.py · ToolExecutor.execute
+if self.settings.benchmark_container and name not in BENCHMARK_TOOLS:
+    raise PermissionError(f&quot;Tool {name} is disabled during benchmark execution; ...&quot;)
+if mode == &quot;plan&quot; and name not in PLAN_ALLOWED_TOOLS and not name.startswith(&quot;computer_observe&quot;):
+    raise PermissionError(f&quot;Tool {name} is not available in plan mode&quot;)
+if name == &quot;tool_catalog&quot;:
+    return json.dumps(self.activate_tools(str(arguments.get(&quot;query&quot;) or &quot;&quot;), mode), ensure_ascii=False)
+visible = {d[&quot;function&quot;][&quot;name&quot;] for group in self.tool_definitions(mode) for d in group}
+if name not in visible:
+    raise PermissionError(f&quot;Tool {name} is not active; call tool_catalog first&quot;)
+...
+if name.startswith(&quot;mcp__&quot;):
+    permission = self.mcp.permission(name)              # human_approval / allowed / forbidden
+    if permission == &quot;forbidden&quot;:
+        raise PermissionError(&quot;MCP tool is forbidden by policy&quot;)
+    if permission == &quot;human_approval&quot;:
+        allowed = await self.approve(run_id, call_id, {**arguments, &quot;tool_name&quot;: name}, f&quot;调用 MCP 工具 {name}&quot;)
+        if not allowed:
+            return &quot;Denied by user&quot;
+...
+if name == &quot;read_file&quot;:
+    path = self.sandbox.resolve(str(arguments.get(&quot;path&quot;, &quot;&quot;)), must_exist=True)   # 路径沙箱
+    return path.read_text(encoding=&quot;utf-8&quot;)
+if name == &quot;write_file&quot;:
+    await self._require_approval(run_id, call_id, name, arguments, &quot;写入工作区文件&quot;)
+    path = self.resolve(str(arguments.get(&quot;path&quot;, &quot;&quot;)))
+    content = str(arguments.get(&quot;content&quot;, &quot;&quot;))
+    path.write_text(content, encoding=&quot;utf-8&quot;)
+    return f&quot;Wrote {len(content.encode('utf-8'))} bytes to {path.name}&quot;
+if name == &quot;shell&quot;:
+    await self._require_approval(run_id, call_id, name, arguments, &quot;执行本地命令&quot;)
+    argv = shlex.split(command, posix=os.name != &quot;nt&quot;)   # 不经 shell 解释（benchmark 容器除外）
+    result = await self.sandbox.run(argv[0], argv[1:], timeout=..., filesystem=&quot;workspace&quot;, network=&quot;allowed&quot;)
+</code></pre>
 <p><strong>为什么要「激活」而不是把所有工具都给模型？</strong> 工具声明本身要占上下文（每份声明几十到几百 token），而且工具越多模型越容易选错。所以核心工具常驻，其余通过 <code>tool_catalog</code> 按能力检索后再激活。</p>
+<pre><code class="language-python"># backend/ovi_agent/agent.py · ToolExecutor.activate_tools（每次最多激活 8 个）
+terms = [term.lower() for term in re.split(r&quot;\s+&quot;, query.strip()) if term]
+matches = []
+for definition in options:                               # 内置 + MCP + computer_*（plan 模式只给内置）
+    name = definition[&quot;function&quot;][&quot;name&quot;]
+    searchable = f&quot;{name} {definition['function'].get('description', '')}&quot;.lower()
+    if name != &quot;tool_catalog&quot; and (not terms or any(term in searchable for term in terms)):
+        matches.append(definition)
+chosen = matches[:8]
+self.activated_tools.update(d[&quot;function&quot;][&quot;name&quot;] for d in chosen)
+return {&quot;activated&quot;: [d[&quot;function&quot;][&quot;name&quot;] for d in chosen],
+        &quot;matching_count&quot;: len(matches), &quot;message&quot;: &quot;Activated tools are available on the next model step.&quot;}
+</code></pre>
 <p><img alt="工具激活：tool_catalog 与按需可见工具" src="../diagrams/tool-catalog.svg" /></p>
 <p class="caption">图：工具激活：tool_catalog 激活流程、模型可见工具与边界约束</p>
 <h3 id="5-计划模式">5. 计划模式</h3>
@@ -976,6 +1124,67 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 <li><strong>持久规则需要 OS 保护签名密钥</strong>（macOS Keychain / Windows DPAPI），否则只允许 <code>once</code>。</li>
 <li><strong>审批异步等待</strong>：<code>approval_waiters</code> future 挂起，前端选择允许/拒绝（及作用域），<code>_resolve_approval</code> 写规则、唤醒 Run；等待期间 Host 广播 <code>approval.required/resolved</code>，桌面端可弹独立置顶审批窗。</li>
 </ul>
+<p><strong>对应代码（三步：规则判定 → 挂未来等用户 → 回写规则并唤醒）</strong>：</p>
+<pre><code class="language-python"># backend/ovi_agent/application.py · _request_approval（工具执行前调用，阻塞直到用户决定）
+# 1) 先查 permission_rules：allow 直接放行，deny 直接拒绝，没有命中才进入待审批
+verdict = await self.permission_rules.evaluate(
+    tool_name=tool_name, conversation_id=conversation_id, run_id=run_id, arguments=arguments)
+if verdict.effect == &quot;allow&quot;:
+    return True
+if verdict.effect == &quot;deny&quot;:
+    return False
+# 2) 落库 + 注册 future + 广播给桌面端（无签名密钥时只允许 once 作用域）
+approval = {&quot;id&quot;: aid, &quot;run_id&quot;: run_id, &quot;status&quot;: &quot;pending&quot;, &quot;arguments&quot;: arguments,
+            &quot;available_scopes&quot;: [&quot;once&quot;, &quot;run&quot;, &quot;conversation&quot;, &quot;global&quot;] if signing_key else [&quot;once&quot;], ...}
+await self.db.execute(&quot;INSERT INTO approvals VALUES(?,?,?,?)&quot;, (aid, dumps(approval), &quot;pending&quot;, stamp))
+future = asyncio.get_running_loop().create_future()
+self.approval_waiters[aid] = future
+await self.broadcast(&quot;approval.required&quot;, approval)
+try:
+    return await future          # ← Run 在这里挂起，等 approval.approve / approval.deny 唤醒
+finally:
+    self.approval_waiters.pop(aid, None)
+
+# backend/ovi_agent/application.py · _resolve_approval（approval.approve / approval.deny 的共同实现）
+if approval[&quot;status&quot;] != &quot;pending&quot;:
+    raise RpcFault(-32001, &quot;Approval is already resolved&quot;)
+if scope != &quot;once&quot; and self.permission_rules.signing_key is None:
+    raise RpcFault(-32001, &quot;Persistent approval rules require an OS-protected signing key&quot;)
+if scope != &quot;once&quot;:              # 持久决定绑定“完整参数 + 作用域”：改过的命令必须重新审批
+    scope_id = {&quot;run&quot;: approval[&quot;run_id&quot;], &quot;conversation&quot;: approval[&quot;conversation_id&quot;], &quot;global&quot;: &quot;*&quot;}[scope]
+    rule = await self.permission_rules.add(
+        tool_name=approval[&quot;tool_name&quot;], effect=&quot;allow&quot; if decision else &quot;deny&quot;,
+        scope=scope, scope_id=scope_id, arguments=approval.get(&quot;arguments&quot;) or {}, description=...)
+...
+waiter = self.approval_waiters.get(aid)
+if waiter and not waiter.done():
+    waiter.set_result(decision)  # ← 唤醒挂起的 Run
+await self.broadcast(&quot;approval.resolved&quot;, approval)
+</code></pre>
+<p><strong>HMAC 参数绑定（<code>permissions.py</code>）</strong>：规则库里不存明文参数，只存「规范化 JSON 的 HMAC」，同时按作用域优先级 <code>run &gt; conversation &gt; global</code> 选最新命中规则：</p>
+<pre><code class="language-python"># backend/ovi_agent/permissions.py · PermissionRuleStore
+def matcher_for(self, arguments: dict[str, Any]) -&gt; dict[str, Any]:
+    if self.signing_key is None:
+        raise RuntimeError(&quot;persistent permission signing key is unavailable&quot;)
+    # JSON 规范化后，字段顺序不同也能匹配；HMAC 避免持久化明文参数或易猜测的普通哈希。
+    canonical = json.dumps(arguments, sort_keys=True, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;), allow_nan=False)
+    digest = hmac.new(self.signing_key, canonical.encode(&quot;utf-8&quot;), hashlib.sha256).hexdigest()
+    return {&quot;version&quot;: self.MATCHER_VERSION, &quot;arguments_hmac&quot;: digest}
+
+async def evaluate(self, *, tool_name, conversation_id, run_id, arguments) -&gt; PermissionVerdict:
+    rows = await self.db.fetchall(&quot;SELECT * FROM permission_rules WHERE tool_name=? ORDER BY created_at DESC&quot;, (tool_name,))
+    candidates = []
+    for row in rows:
+        scope, scope_id = str(row[&quot;scope&quot;]), str(row[&quot;scope_id&quot;])
+        if scope == &quot;run&quot; and scope_id != run_id: continue
+        if scope == &quot;conversation&quot; and scope_id != (conversation_id or &quot;&quot;): continue
+        if not self._matches(json.loads(row[&quot;matcher_json&quot;] or &quot;{}&quot;), arguments): continue
+        candidates.append(({&quot;global&quot;: 1, &quot;conversation&quot;: 2, &quot;run&quot;: 3}[scope], row))
+    if not candidates:
+        return PermissionVerdict(&quot;ask&quot;)       # 无规则 = 待审批
+    _, selected = max(candidates, key=lambda pair: (pair[0], pair[1][&quot;created_at&quot;]))
+    return PermissionVerdict(str(selected[&quot;effect&quot;]), str(selected[&quot;id&quot;]))
+</code></pre>
 <p><img alt="审批流：触发、判定与生命周期" src="../diagrams/approval-flow.svg" /></p>
 <p class="caption">图：审批与权限：哪些工具触发审批 → <code>permission_rules</code> 判定与异步等待（HMAC 绑定完整参数、作用域优先级）→ 审批生命周期（挂起、广播、写规则、唤醒）</p>
 <h3 id="7-工作区和子进程">7. 工作区和子进程</h3>
@@ -988,10 +1197,59 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 <blockquote>
 <p><strong>新手常问</strong>：为什么我在 Linux 容器里让模型跑 <code>shell</code> 会看到 <code>Workspace sandbox is unavailable on this platform; process was not started</code>？——因为 Linux 没有 Seatbelt，系统选择「拒绝执行」而不是「无沙箱裸跑」。这是设计行为，不是 bug。</p>
 </blockquote>
+<p><strong>对应代码（<code>sandbox.py</code> · <code>SandboxSupervisor</code> 的三道关）</strong>：</p>
+<pre><code class="language-python"># backend/ovi_agent/sandbox.py · SandboxSupervisor.resolve —— 关 1：路径不能逃出工作区
+candidate = (self.workspace / raw).resolve()          # resolve 折叠 .. 和符号链接
+try:
+    candidate.relative_to(self.workspace)
+except ValueError as exc:
+    raise SandboxError(&quot;Path escapes the workspace&quot;) from exc
+return candidate
+
+# SandboxSupervisor.clean_environment —— 关 2：子进程只继承环境变量白名单
+env = {key: value for key, value in os.environ.items() if key.upper() in self.SAFE_ENV}
+for key, value in (additions or {}).items():
+    env[str(key)] = str(value)                       # 只额外接受显式传入的 env
+
+# SandboxSupervisor.prepare_launch —— 关 3：需要隔离时用 Seatbelt，非 macOS 直接拒绝
+working = (cwd or self.workspace).resolve()
+try:
+    working.relative_to(self.workspace)              # 进程 cwd 也必须在工作区内
+except ValueError as exc:
+    raise SandboxError(&quot;Process cwd escapes the workspace&quot;) from exc
+if filesystem != &quot;host&quot; or network != &quot;allowed&quot;:
+    # 宿主机不支持隔离时直接拒绝，不能悄悄退化为裸执行。
+    if sys.platform != &quot;darwin&quot;:
+        raise SandboxError(&quot;Workspace sandbox is unavailable on this platform; process was not started&quot;)
+    profile_path = self._seatbelt_profile(filesystem=filesystem, network=network)
+    command = [sandbox_exec, &quot;-f&quot;, str(profile_path), *command]    # deny default + 最小允许
+return ProcessLaunch(command, working, self.clean_environment(env), profile_path, backend)
+</code></pre>
 <h3 id="8-mcp-和电脑操作">8. MCP 和电脑操作</h3>
 <p>MCP 子进程走同一沙箱校验；<code>McpManager</code> 维护每进程单一 in-flight 请求、读取循环、<code>notifications/tools/list_changed</code> 刷新、调用失败时重启但<strong>不重发调用</strong>并明确告知结果不确定。电脑操作用 Swift helper 子进程 + stdin/stdout JSON，文件锁租约 + session_id + observation_id 校验。</p>
 <h3 id="9-检查点与恢复">9. 检查点与恢复</h3>
 <p>见第十二节。<code>CheckpointStore</code> 用 <code>ON CONFLICT(run_id) DO UPDATE</code> 覆盖保存，<code>clone</code> 复制到新 Run 并写入 <code>recovered_from_run_id</code>。</p>
+<pre><code class="language-python"># backend/ovi_agent/application.py · _execute_run 中的两处保存点（同一个 state 结构，只差 next_step）
+state = {&quot;model_messages&quot;: model_messages, &quot;usage&quot;: total, &quot;plan_task_id&quot;: plan_task_id,
+         &quot;activated_tools&quot;: sorted(tools.activated_tools), &quot;model_calls&quot;: model_calls}
+await self.checkpoints.save(run_id=run[&quot;id&quot;], conversation_id=run[&quot;conversation_id&quot;],
+                            sequence=steps, state={**state, &quot;next_step&quot;: steps})      # 模型请求前
+...
+await self.checkpoints.save(run_id=run[&quot;id&quot;], conversation_id=run[&quot;conversation_id&quot;],
+                            sequence=steps, state={**state, &quot;next_step&quot;: steps + 1})  # 工具执行后
+
+# backend/ovi_agent/checkpoint.py · CheckpointStore（整表只有一个主键 run_id，覆盖写）
+await self.db.execute(
+    &quot;INSERT INTO checkpoints(run_id,conversation_id,sequence,data_json,created_at,updated_at) &quot;
+    &quot;VALUES(?,?,?,?,?,?) ON CONFLICT(run_id) DO UPDATE SET &quot;
+    &quot;sequence=excluded.sequence,data_json=excluded.data_json,updated_at=excluded.updated_at&quot;, ...)
+
+async def clone(self, source_run_id: str, target_run_id: str):
+    # 恢复会创建新的 Run，复制检查点而不覆盖旧 Run 的审计记录。
+    checkpoint = await self.get(source_run_id)
+    state = dict(checkpoint[&quot;state&quot;]); state[&quot;recovered_from_run_id&quot;] = source_run_id
+    return await self.save(run_id=target_run_id, ..., state=state)
+</code></pre>
 <h3 id="10-harness-怎样防止运行无休止地跑">10. Harness 怎样防止运行无休止地跑</h3>
 <p>三重防线：预算三级（含强制收尾无工具调用）、重复调用守卫、步数上限；自动化认领与恢复另有幂等性保护；桌面操作有停滞守卫。</p>
 <h3 id="11-为什么还要保存事件trace-和证据">11. 为什么还要保存事件、Trace 和证据</h3>
@@ -1101,6 +1359,75 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 <li><strong>每步可观测</strong>：<code>context_prepared</code> 记录 <code>compaction_stage</code>、预算分项、前后工具结果 token、<code>dropped_messages</code>。</li>
 <li><strong>阶段单调</strong>：<code>none → tool_results → step_summary</code>；<code>prepare</code> 首轮为 <code>none → summary_then_history</code>。</li>
 </ol>
+<h4 id="核心实现contextmanagerprepare_stepcontextpy">核心实现：<code>ContextManager.prepare_step</code>（<code>context.py</code>）</h4>
+<p>四道闸门按顺序落在这一个函数里，原文节选（<code>...</code> 表示省略）：</p>
+<pre><code class="language-python"># backend/ovi_agent/context.py · ContextManager.prepare_step（每步模型调用前调用）
+window = context_window(provider, model)                                   # qwen 131072
+max_input = max(8_192, min(window - self.reserve_tokens, int(window * 0.78)))   # 102236
+working_input = max(4_096, int(max_input * 0.86))                          # 87922
+available = working_input - tool_schema_tokens
+if available &lt;= 0:
+    raise ValueError(&quot;tool schemas exceed the working input budget&quot;)
+per_tool_chars = min(self.tool_result_chars, max(1_000, int(available * 0.4) * 3))
+
+# 闸门 1：单个 tool 结果超长时只保留首尾，原文仍留在持久化记录里
+normalized = [messages[0], *(
+    self._reduce_message(item, char_limit=per_tool_chars) for item in messages[1:])]
+stage = &quot;tool_results&quot; if normalized != messages else &quot;none&quot;
+
+# 闸门 2：仍超可用预算 → 保留近期片段，对旧前缀做“模型摘要 + 校验 + 回退”
+if self.estimator.count_messages(normalized) &gt; available:
+    base_system, marker, previous_summary = str(normalized[0].get(&quot;content&quot;) or &quot;&quot;).partition(
+        &quot;\n\nRun context summary:\n&quot;)
+    history = normalized[1:]
+    keep_from = self._suffix_start(history, max(1_024, available // 2))    # 近期保留量
+    older, recent = history[:keep_from], history[keep_from:]
+    if not older:
+        raise ValueError(&quot;current tool round exceeds the input budget&quot;)
+    source = self._summary_source(older)
+    if len(source) &gt; 24_000:                                               # 摘要源自身也裁剪
+        source = source[:12_000] + &quot;\n...[older context clipped]...\n&quot; + source[-12_000:]
+    try:
+        summary = (await summarizer(source, previous_summary or None)).strip() if summarizer else &quot;&quot;
+    except Exception:
+        summary = &quot;&quot;
+    if not self._valid_summary(summary, source):                           # 校验：非空、≤24k、有词项重叠
+        summary = self._fallback_summary(source, previous_summary or None) # 回退：截取式摘要
+    summary = summary[-min(12_000, max(1_000, available * 2)):]            # 摘要也让出空间给工具声明
+    normalized = [{**normalized[0], &quot;content&quot;: base_system + &quot;\n\nRun context summary:\n&quot; + summary}, *recent]
+    stage = &quot;step_summary&quot;
+
+# 闸门 3 在 prepare（首轮）里：按用户轮次丢最早消息，不拆散 tool_call / tool_result 配对
+# 闸门 4：任何阶段最终仍超 max_input 直接报错，绝不静默截断
+total = self.estimator.count_messages(normalized) + tool_schema_tokens
+if total &gt; max_input:
+    raise ValueError(f&quot;step context exceeds input budget: {total} &gt; {max_input}&quot;)
+</code></pre>
+<p>几个保证「配对不拆散」的小工具（同一个文件）：</p>
+<pre><code class="language-python"># backend/ovi_agent/context.py · _reduce_message（闸门 1 的截断形态）
+if item.get(&quot;role&quot;) == &quot;tool&quot; and isinstance(content, str) and len(content) &gt; limit:
+    head, tail = content[: limit // 2], content[-limit // 2 :]
+    item[&quot;content&quot;] = f&quot;{head}\n\n[tool output compacted: {len(content)} characters]\n\n{tail}&quot;
+
+# _suffix_start：从末尾往前凑近期片段，且开头不能是孤立的 role=tool
+while start &lt; len(messages) and messages[start].get(&quot;role&quot;) == &quot;tool&quot;:
+    start += 1
+
+# _drop_first_round：删除历史时以 user 为边界，保证 assistant tool_call 与 tool 结果成对
+del messages[1]
+while len(messages) &gt; 2 and messages[1].get(&quot;role&quot;) != &quot;user&quot;:
+    del messages[1]
+
+# _valid_summary：摘要必须非空、不超过 24000 字符、且与来源共享至少一个词项
+if not summary.strip() or len(summary) &gt; 24_000:
+    return False
+source_terms = {part.lower() for part in re.findall(r&quot;[A-Za-z0-9_\u4e00-\u9fff]{2,}&quot;, source)}
+summary_terms = {part.lower() for part in re.findall(r&quot;[A-Za-z0-9_\u4e00-\u9fff]{2,}&quot;, summary)}
+return bool(source_terms &amp; summary_terms) if source_terms else True
+</code></pre>
+<blockquote>
+<p><strong>为什么摘要必须先校验？</strong> 后台角色模型可能返回空、跑偏或被截断；没校验的摘要一旦写进 <code>kv</code>，后续每轮都会带着它，错误会被放大。校验失败就退回「截取式摘要」（<code>_fallback_summary</code>），保证不写空摘要。</p>
+</blockquote>
 <h3 id="5-为什么每一步都要重新检查">5. 为什么每一步都要重新检查</h3>
 <p>工具结果会累积、单轮就可能超预算；恢复时历史与用量已变化；模型/步骤各自有预算，因此每步请求前和响应后都检查，不能只在开头检查一次。</p>
 <h3 id="6-分层记忆">6. 分层记忆</h3>
@@ -1150,6 +1477,73 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 <li><strong>检索</strong>：<code>memories_fts</code>（trigram FTS5）按 bm25 召回；短查询（2 字符中文）走 LIKE 兜底；配置嵌入模型后增加向量召回，用 RRF（<code>1/(60+rank)</code>）融合，类似过滤得到最多 5 条已审核摘要。嵌入服务失败降级不阻断 Run。</li>
 <li><strong>反思</strong>：<code>_post_run</code> 中 <code>should_reflect</code>（长度 ≥240 或包含持久偏好关键词）触发模型抽取 <code>memories</code> 与 <code>core_updates</code>，生成候选并去重合并；人工审核后才生效。</li>
 </ul>
+<p><strong>对应代码 1：混合检索与 RRF 融合（<code>memory_search.py</code>）</strong>。FTS5（trigram）按 bm25 召回 + 向量召回，两路排名用 <code>1/(60+rank)</code> 相加，最后<strong>只保留已审核（有 <code>review</code>）的 active 记忆</strong>：</p>
+<pre><code class="language-python"># backend/ovi_agent/memory_search.py · MemorySearch.recall（每个 Run 最多召回 5 条摘要）
+all_terms = re.findall(r&quot;\w+&quot;, query.casefold())[:32]
+terms = [term for term in all_terms if len(term) &gt;= 3][:24]
+short_terms = [term for term in all_terms if len(term) == 2][:8]
+if terms:
+    # 每个词加引号，防止用户文本里的 FTS 语法变成 MATCH 表达式
+    match = &quot; OR &quot;.join('&quot;' + term.replace('&quot;', '&quot;&quot;') + '&quot;' for term in terms)
+    rows = await self.db.fetchall(
+        &quot;SELECT id FROM memories_fts WHERE memories_fts MATCH ? ORDER BY bm25(memories_fts) LIMIT 30&quot;, (match,))
+    fts_ids = [row[&quot;id&quot;] for row in rows]
+for term in short_terms:                       # 2 字符中文走 LIKE 兜底
+    ...
+vector_ids = []
+if self.embedding:                             # 可选向量召回；失败只降级，不阻断 Run
+    try:
+        query_vector = await self.embedding.embed_query(query)
+        ranked = sorted(((row[&quot;id&quot;], _cosine(query_vector, json.loads(row[&quot;vector_json&quot;]))) for row in rows),
+                        key=lambda item: item[1], reverse=True)
+        vector_ids = [memory_id for memory_id, score in ranked[:30] if score &gt;= 0.25]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError):
+        pass
+scores: dict[str, float] = {}
+for weight, ids in ((1.0, fts_ids), (1.0, vector_ids)):          # RRF 融合
+    for rank, memory_id in enumerate(ids, 1):
+        scores[memory_id] = scores.get(memory_id, 0.0) + weight / (60 + rank)
+rows = await self.db.fetchall(&quot;SELECT data_json FROM memories WHERE status='active'&quot;)
+active = {item[&quot;id&quot;]: item for row in rows
+          if (item := loads(row[&quot;data_json&quot;], {})).get(&quot;review&quot;) and item.get(&quot;id&quot;) in scores}
+return sorted(active.values(), key=lambda item: (-scores[item[&quot;id&quot;]], item[&quot;id&quot;]))[:limit]
+</code></pre>
+<p><strong>对应代码 2：候选制与五项人工检查（<code>memory.py</code>）</strong>。<code>create</code> 一律以 <code>status="candidate"</code> 落库；只有 <code>approve</code> 把五项检查全部置 <code>True</code>、且风险扫描（密钥 / 提示注入模式）为零、来源可验证时，才升为 <code>active</code>：</p>
+<pre><code class="language-python"># backend/ovi_agent/memory.py · MemoryService.create（新记忆先当候选）
+memory = {..., &quot;risk_flags&quot;: scan_knowledge(&quot;\n&quot;.join((title, summary, content))),
+          &quot;status&quot;: &quot;candidate&quot;, &quot;last_update_reason&quot;: reason, ...}
+await self.db.execute(&quot;INSERT INTO memories(id,data_json,status,updated_at) VALUES(?,?,?,?)&quot;,
+                      (memory[&quot;id&quot;], dumps(memory), &quot;candidate&quot;, stamp))
+self.store.write(memory)          # 同时写 memory/&lt;id&gt;.md（Markdown 是持久源）
+
+# MemoryService.approve —— 人工审核通过的唯一入口
+required = {&quot;relevance&quot;, &quot;source&quot;, &quot;applicability&quot;, &quot;sensitive_information&quot;, &quot;prompt_injection&quot;}
+if not reviewer.strip() or not required.issubset(checks) or not all(checks[key] is True for key in required):
+    raise ValueError(&quot;Reviewer and all five review checks are required&quot;)
+...
+memory[&quot;risk_flags&quot;] = scan_knowledge(&quot;\n&quot;.join(str(memory.get(k) or &quot;&quot;) for k in (&quot;title&quot;, &quot;summary&quot;, &quot;content&quot;)))
+if any(memory[&quot;risk_flags&quot;].values()):
+    raise ValueError(&quot;Candidate contains a secret or instruction pattern; revise it before approval&quot;)
+if memory.get(&quot;source_type&quot;) == &quot;run&quot; and not await (... SELECT 1 FROM runs WHERE id=? ...):
+    raise ValueError(&quot;Candidate source run cannot be verified&quot;)
+...
+memory.update(status=&quot;active&quot;, review={&quot;reviewer&quot;: reviewer.strip(), &quot;checks&quot;: checks, &quot;reviewed_at&quot;: stamp}, ...)
+</code></pre>
+<p><strong>对应代码 3：摘要如何进入系统提示（<code>memory.py</code>）</strong>。<code>recall</code> 返回的是<strong>线索</strong>（id + 标题 + 摘要），正文要模型自己用 <code>memory_read</code> 按需读取，避免一次把几万字塞进上下文：</p>
+<pre><code class="language-python"># backend/ovi_agent/memory.py · MemoryService.recall
+async def recall(self, query: str) -&gt; str:
+    &quot;&quot;&quot;One Run receives at most five relevant reviewed cues, never full bodies.&quot;&quot;&quot;
+    try:
+        memories = await self.search.recall(query, limit=5)
+    except Exception:
+        return &quot;&quot;
+    lines = []
+    for memory in memories:
+        title = str(memory.get(&quot;title&quot;) or &quot;&quot;).replace(&quot;\n&quot;, &quot; &quot;)[:120]
+        summary = str(memory.get(&quot;summary&quot;) or &quot;&quot;).replace(&quot;\n&quot;, &quot; &quot;)[:300]
+        lines.append(f&quot;- {memory['id']}: {title} — {summary}&quot;)
+    return &quot;\n&quot;.join(lines)[:2400]
+</code></pre>
 <h3 id="8-记忆满了会怎样">8. 记忆满了会怎样</h3>
 <p>active 超过 50 条时 <code>maintain</code> 触发：按保留分数（访问次数、更新时间、修订次数）挑候选，让维护模型决定 archive/defer（最多超出数量），结果写入 <code>memory_maintenance_state</code>；归档可恢复；无模型时记录 deferred 不擅自动作。</p>
 <h3 id="9-一个例子">9. 一个例子</h3>
@@ -1272,6 +1666,27 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 <li>工具执行失败只记错误不自动重试；MCP 调用失败会重启服务但不重发，并明确「结果不确定」。</li>
 <li>自动化触发 Run 的恢复有额外幂等规则：崩溃时运行中的标 interrupted 不重放，仅 pending 重放一次。</li>
 </ul>
+<p><strong>对应代码（<code>run.recover</code> 的入口，<code>application.py</code>）</strong>：</p>
+<pre><code class="language-python"># backend/ovi_agent/application.py · Application.run_recover
+# 只恢复有检查点的终止 Run；新 Run 继承旧 Run 的消息和用量状态。
+old = (await self.run_get(params))[&quot;run&quot;]
+if old[&quot;status&quot;] not in {&quot;failed&quot;, &quot;cancelled&quot;, &quot;interrupted&quot;}:
+    raise RpcFault(-32001, &quot;Run is not recoverable&quot;)
+checkpoint = await self.checkpoints.get(old[&quot;id&quot;])
+if checkpoint is None:
+    raise RpcFault(-32001, &quot;Run has no recoverable checkpoint&quot;)
+run = await self._new_run(old[&quot;conversation_id&quot;], old[&quot;user_message&quot;], old[&quot;mode&quot;],
+                          recovered_from_run_id=old[&quot;id&quot;])
+await self.checkpoints.clone(old[&quot;id&quot;], run[&quot;id&quot;])
+task = asyncio.create_task(self._execute_run(run, checkpoint[&quot;state&quot;]))   # 从 state 继续
+self.running[run[&quot;id&quot;]] = task
+try:
+    result = await task
+finally:
+    self.running.pop(run[&quot;id&quot;], None)
+return {&quot;recovered_from_run_id&quot;: old[&quot;id&quot;], &quot;run&quot;: run, &quot;result&quot;: result}
+</code></pre>
+<p><code>_execute_run</code> 收到 <code>recovery_state</code> 后不重新组装上下文，而是直接沿用 <code>model_messages</code>、<code>usage</code>、<code>next_step</code>、<code>activated_tools</code>、<code>model_calls</code>，所以恢复后的新 Run 既不丢上下文，也不会重复计费。</p>
 <h3 id="124-建议的验证用例">12.4 建议的验证用例</h3>
 <ul>
 <li>工具循环中中断 → 恢复后从下一步继续，不重复已完成工具调用，用量累计。</li>
@@ -1345,6 +1760,70 @@ rec = await app.call(&quot;run.recover&quot;, {&quot;run_id&quot;: rid})  # 新 
 <p><img alt="RSI 评估引擎：fixture / runtime / docker" src="../diagrams/rsi-engines.svg" /></p>
 <p class="caption">图：RSI 评估引擎：三档执行引擎、数据集重建与评测流水线</p>
 <p><strong>新手理解 RSI</strong>：就像给 Skill 做「临床试验」——先找一批真实任务（数据集），让旧版和新版各跑一遍（A/B），用统计检验看新版是不是真的更好（而不是运气），再换一批没见过的任务验证（留出集），最后人工复核才允许发布。任何一步不过就回滚。</p>
+<p><strong>对应代码 1：单点锚点编辑（<code>skill_rsi.py</code>）</strong>。每轮只允许一处 <code>find → replace</code>，锚点必须唯一，改动有长度上限，改完重新校验：</p>
+<pre><code class="language-python"># backend/ovi_agent/skill_rsi.py · edit（一轮只改一处，catalog 元数据固定以便归因）
+if not isinstance(proposal, dict) or set(proposal) != {&quot;hypothesis&quot;, &quot;find&quot;, &quot;replace&quot;}:
+    raise ValueError(&quot;Expected a single edit&quot;)
+old, new = proposal[&quot;find&quot;], proposal[&quot;replace&quot;]
+if max(len(old), len(new)) &gt; 1200 or len(proposal[&quot;hypothesis&quot;]) &gt; 500:
+    raise ValueError(&quot;Edit too large&quot;)
+body = skill[&quot;instructions&quot;]
+if old and body.count(old) != 1:
+    raise ValueError(&quot;Edit must have one exact anchor&quot;)
+body = (body.replace(old, new, 1) if old else body + &quot;\n&quot; + new).strip()
+if body == skill[&quot;instructions&quot;].strip():
+    raise ValueError(&quot;Empty edit&quot;)
+result = {**skill, &quot;instructions&quot;: body}
+validate_skill(result)          # 名称/长度/敏感词再校验
+return result
+</code></pre>
+<p><strong>对应代码 2：发布门槛（<code>skill_analysis.py</code>）</strong>。硬阈值只有一行常量，判定逻辑就是围绕它展开：</p>
+<pre><code class="language-python"># backend/ovi_agent/skill_analysis.py · POLICY 与 release_checks
+POLICY = {&quot;min_tasks&quot;: 8, &quot;min_repeats&quot;: 2, &quot;alpha&quot;: 0.05,
+          &quot;max_token_ratio&quot;: 1.25, &quot;max_call_ratio&quot;: 1.25}
+
+def release_checks(report: dict) -&gt; list[str]:
+    stats = report[&quot;statistics&quot;]
+    reasons = []
+    if stats[&quot;tasks&quot;] &lt; POLICY[&quot;min_tasks&quot;] or stats[&quot;min_repeats&quot;] &lt; POLICY[&quot;min_repeats&quot;]:
+        reasons.append(&quot;insufficient_sample&quot;)                      # 留出集 ≥8 题、每题 ≥2 次
+    quality = stats[&quot;exposed_quality&quot;]
+    if report[&quot;wins&quot;]:
+        if quality[&quot;p&quot;] &gt; POLICY[&quot;alpha&quot;] or quality[&quot;ci95&quot;][0] &lt;= 0:
+            reasons.append(&quot;uncertain_quality&quot;)                   # 符号检验 p≤0.05 且 bootstrap 95% 下界 &gt;0
+    else:
+        # Bonferroni adjustment for the two alternative efficiency endpoints.
+        if stats[&quot;cost_tasks&quot;] &lt; POLICY[&quot;min_tasks&quot;] or not any(
+            result and result[&quot;p&quot;] &lt;= POLICY[&quot;alpha&quot;] / 2 and result[&quot;ci95&quot;][0] &gt; 0
+            for result in (stats[&quot;saved_calls&quot;], stats[&quot;saved_errors&quot;])):
+            reasons.append(&quot;uncertain_cost&quot;)
+    for a, b in [(report[&quot;control&quot;], report[&quot;treatment&quot;]), *report[&quot;by_family&quot;].values()]:
+        if a[&quot;tokens&quot;] is None or b[&quot;tokens&quot;] is None:
+            reasons.append(&quot;missing_usage&quot;)
+        elif b[&quot;tokens&quot;] &gt; a[&quot;tokens&quot;] * POLICY[&quot;max_token_ratio&quot;]:
+            reasons.append(&quot;token_growth&quot;)                        # token ≤ 125%
+        if b[&quot;calls&quot;] &gt; a[&quot;calls&quot;] * POLICY[&quot;max_call_ratio&quot;]:
+            reasons.append(&quot;call_growth&quot;)                         # 模型调用 ≤ 125%
+        if b[&quot;passed&quot;] &lt; a[&quot;passed&quot;]:
+            reasons.append(&quot;family_regression&quot;)                   # 任何家族都不许退化
+    return list(dict.fromkeys(reasons))
+</code></pre>
+<p><strong>对应代码 3：最终人工复核（<code>skill_rsi.py</code>）</strong>。发布前把「实验可复核、五项检查齐全、<code>winner_hash</code> 一致、当前版本未变、候选仍合格」全部重新校验一遍：</p>
+<pre><code class="language-python"># backend/ovi_agent/skill_rsi.py · SkillRSI.review
+if job[&quot;status&quot;] != &quot;awaiting_review&quot;:
+    raise ValueError(&quot;Only a passing, unreviewed experiment can be reviewed&quot;)
+if job.get(&quot;protocol&quot;) != PROTOCOL or job[&quot;blocked&quot;] or decision(job[&quot;comparisons&quot;]):
+    raise ValueError(&quot;Re-evaluate with the current release policy&quot;)
+checks = params.get(&quot;checks&quot;, {})
+if params.get(&quot;approve&quot;) is not True or any(checks.get(k) is not True for k in CHECKS):
+    raise ValueError(&quot;Five human checks required&quot;)
+if params.get(&quot;winner_hash&quot;) != job[&quot;winner_hash&quot;] or job[&quot;winner_hash&quot;] != fingerprint(job[&quot;winner&quot;]):
+    raise ValueError(&quot;Reviewed content changed&quot;)                 # 防止审的和发的不是同一份
+if await self.snapshot(job[&quot;name&quot;]) != job[&quot;parent&quot;]:
+    raise ValueError(&quot;Incumbent has changed. Re-evaluate&quot;)
+validate_skill(job[&quot;winner&quot;])
+return await self.app._install_skill(job[&quot;winner&quot;], experiment=job)
+</code></pre>
 <h2 id="十五自动化证据与交付物">十五、自动化、证据与交付物</h2>
 <h3 id="151-自动化调度">15.1 自动化调度</h3>
 <p><img alt="自动化调度：幂等认领与重启恢复" src="../diagrams/automation-flow.svg" /></p>
@@ -1354,6 +1833,52 @@ rec = await app.call(&quot;run.recover&quot;, {&quot;run_id&quot;: rid})  # 新 
 <li>后台 <code>_automation_loop</code> 每秒查 active 且到期任务；<code>_claim_automation_occurrence</code> 在一个 <code>BEGIN IMMEDIATE</code> 事务中检查是否已有未完成的同源 Run、是否已有同 <code>scheduled_for</code> occurrence（哈希 <code>sha256(automation_id\0scheduled_for)</code> 唯一），并创建会话消息、Run、occurrence、更新下一次时间；启动 <code>_restore_automation_runs</code> 恢复 pending、标 interrupted running。</li>
 </ul>
 <p><strong>白话解释「幂等」</strong>：同一个时间点的任务，即使调度器因为重启、重试跑了两次，也只会真正执行一次——因为「认领」这一步在一个数据库事务里完成，第二次来查的时候会发现已经被认领了。</p>
+<p><strong>对应代码 1：一次 <code>BEGIN IMMEDIATE</code> 事务内完成「查重 + 建 Run + 写 occurrence + 推进下次时间」（<code>application.py</code>）</strong>：</p>
+<pre><code class="language-python"># backend/ovi_agent/application.py · _claim_automation_occurrence
+async with self.db.connect() as db:
+    await db.execute(&quot;BEGIN IMMEDIATE&quot;)                       # 写锁：并发 tick 只有一个能进来
+    row = await (await db.execute(&quot;SELECT data_json FROM automations WHERE id=?&quot;, (automation_id,))).fetchone()
+    item = loads(row[&quot;data_json&quot;], {})
+    scheduled_for = item.get(&quot;next_run_at&quot;)
+    if item.get(&quot;status&quot;) != &quot;active&quot; or not scheduled_for or scheduled_for &gt; stamp:
+        await db.rollback(); return None
+    previous = await (... &quot;SELECT 1 FROM runs WHERE source='automation' AND source_id=? &quot;
+                        &quot;AND status IN ('pending','running') LIMIT 1&quot; ...).fetchone()
+    if previous:                                              # 同一自动化已有未完成 Run → 不重入
+        ...
+        return None
+    seen = await (... &quot;SELECT 1 FROM automation_occurrences WHERE automation_id=? AND scheduled_for=?&quot; ...).fetchone()
+    # The scheduled timestamp identifies an occurrence across scheduler
+    # restarts, preventing a due tick from creating a second run.
+    if seen:
+        await db.rollback(); return None
+    ...                                                       # 建消息、建 Run（status=pending）
+    trigger_id = hashlib.sha256(f&quot;{automation_id}\0{scheduled_for}&quot;.encode()).hexdigest()
+    await db.execute(&quot;INSERT INTO automation_occurrences VALUES(?,?,?,?,?,?)&quot;,
+                     (trigger_id, automation_id, scheduled_for, rid, &quot;pending&quot;, stamp))
+    if item[&quot;schedule&quot;][&quot;kind&quot;] == &quot;once&quot;:
+        item[&quot;status&quot;], item[&quot;next_run_at&quot;] = &quot;completed&quot;, None
+    else:
+        item[&quot;next_run_at&quot;] = self._next_schedule(item[&quot;schedule&quot;], stamp)
+    await db.execute(&quot;UPDATE automations SET data_json=?,status=?,next_run_at=?,updated_at=? WHERE id=?&quot;, ...)
+    await db.commit()
+    return run
+</code></pre>
+<p><strong>对应代码 2：重启恢复语义（<code>application.py</code>）</strong>。崩在「认领了还没开始」的 Run 恢复一次；崩在「正在跑」的标 <code>interrupted</code>，<strong>绝不静默重放</strong>：</p>
+<pre><code class="language-python"># backend/ovi_agent/application.py · _restore_automation_runs
+# A claimed-but-not-started Run is resumed once. A Run that was already
+# executing at a crash is interrupted, never silently repeated.
+await self.db.execute(
+    &quot;UPDATE runs SET status='interrupted',stop_reason='host_restart',updated_at=? &quot;
+    &quot;WHERE source='automation' AND status='running'&quot;, (now(),))
+await self.db.execute(
+    &quot;UPDATE automation_occurrences SET state='interrupted' WHERE run_id IN &quot;
+    &quot;(SELECT id FROM runs WHERE source='automation' AND status='interrupted')&quot;)
+rows = await self.db.fetchall(&quot;SELECT * FROM runs WHERE source='automation' AND status='pending'&quot;)
+for row in rows:
+    task = asyncio.create_task(self._execute_run(dict(row)))   # 仅 pending 恢复一次
+    self.running[row[&quot;id&quot;]] = task
+</code></pre>
 <h3 id="152-证据与交付物">15.2 证据与交付物</h3>
 <ul>
 <li><strong>证据</strong>：工具结果写入 <code>evidence</code>（含 <code>content_sha256</code>，上限 10000 条滚动）；Trace <code>trace.get</code> 统计用量、预算与事件；前端运行页按模型/工具/审批/上下文/后台分类展示。</li>
