@@ -41,3 +41,6 @@ desktop/dist-check-*/
 # Diagram preview PNGs (generated locally for visual checks)
 docs/diagrams/*.png
 desktop/.mmcheck/
+
+# Docs site preview screenshots
+docs/_preview.png
