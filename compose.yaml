@@ -1,0 +1,23 @@
+services:
+  korecode:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      KORECODE_PROVIDER: ${KORECODE_PROVIDER:-openai}
+      KORECODE_MODEL: ${KORECODE_MODEL:-gpt-4.1-mini}
+      KORECODE_API_KEY: ${KORECODE_API_KEY:-}
+      KORECODE_BASE_URL: ${KORECODE_BASE_URL:-https://api.openai.com/v1}
+      KORECODE_MEMORY_EMBEDDING_MODEL: ${KORECODE_MEMORY_EMBEDDING_MODEL:-}
+      KORECODE_MEMORY_EMBEDDING_BASE_URL: ${KORECODE_MEMORY_EMBEDDING_BASE_URL:-https://api.openai.com/v1}
+      KORECODE_MEMORY_EMBEDDING_API_KEY: ${KORECODE_MEMORY_EMBEDDING_API_KEY:-}
+    volumes:
+      - korecode_data:/var/lib/korecode/data
+      - korecode_workspace:/var/lib/korecode/workspace
+      - korecode_skills:/var/lib/korecode/skills
+    restart: unless-stopped
+
+volumes:
+  korecode_data:
+  korecode_workspace:
+  korecode_skills:

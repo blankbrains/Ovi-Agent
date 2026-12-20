@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+backend/.venv/
+backend/.testdeps/
+backend/.pytest_cache/
+backend/.ruff_cache/
+backend/.korecode/
+backend/workspace/
+backend/.env
+
+# Node / Electron
+desktop/node_modules/
+desktop/dist/
+desktop/dist-electron/
+desktop/.vite/
+desktop/.tmpdir/
+desktop/.npmcache/
+
+# Build / packaging
+native/macos-computer-helper/.build/
+*.zip
+*.log
+
+# Local runtime data
+.korecode/
+backend/.tmpdir/
+backend/.uvcache/
+pytest-cache-files-*/
+
+# OS
+.DS_Store
+Thumbs.db
+
+desktop/dist-new/
