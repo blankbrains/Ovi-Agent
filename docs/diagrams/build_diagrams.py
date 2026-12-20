@@ -1,9 +1,11 @@
-"""Generate card-style architecture diagrams (SVG) for the Ovi-Agent project guide.
+"""Generate rounded, layered card-style architecture diagrams (SVG) for the Ovi-Agent guide.
 
-Design language:
-  - tinted rounded containers with a coloured border and a numbered badge title
-  - white inner cards with a coloured left accent bar, bold title and grey subtitle
-  - minimal arrows: only between layers, no dense flowchart wiring
+Visual language (soft / rounded):
+  - large soft-gradient containers with very rounded corners (rx 24), faint coloured border and shadow
+  - header: coloured rounded-square badge (number) + bold title + grey subtitle
+  - white cards with rounded corners (rx 14), subtle shadow, coloured left pill-bar,
+    bold title and muted description
+  - thin soft connectors: double-headed arrows between peer containers, gentle down arrows between layers
 """
 from __future__ import annotations
 
@@ -14,19 +16,31 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent
 FONT = "'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif"
 
+# fill_top, fill_bottom, border, accent, pill_tint, soft_shadow
 PALETTE = {
-    "blue":   ("#F4F8FF", "#B9D3F7", "#1F6FEB", "#EAF2FE"),
-    "teal":   ("#F0FBF6", "#A9E0C8", "#0F9D6E", "#E4F7EF"),
-    "purple": ("#F8F5FF", "#CFC1F5", "#6D4AE0", "#EFE9FE"),
-    "amber":  ("#FFFAF0", "#F3D5A5", "#D97A0B", "#FDF0DC"),
-    "cyan":   ("#F0FAFD", "#A9DBEA", "#0B8DB3", "#E3F5FA"),
-    "rose":   ("#FFF5F5", "#F3BFC1", "#D64550", "#FCE9EA"),
-    "slate":  ("#F7F9FC", "#CBD5E1", "#475569", "#EEF2F7"),
+    "blue":   ("#F7FBFF", "#EAF3FF", "#C4DBFB", "#2563EB", "#E7F0FE", "#DCE9FD"),
+    "teal":   ("#F4FDF9", "#E6F8F0", "#B4E5D0", "#0E9F6E", "#E0F5EC", "#D3F0E3"),
+    "purple": ("#FAF8FF", "#F1EBFF", "#D5C8F8", "#6D4AE0", "#ECE5FE", "#E4D9FC"),
+    "amber":  ("#FFFBF3", "#FEF2DF", "#F5D9AE", "#C97A0A", "#FDF0DC", "#FBE5C6"),
+    "cyan":   ("#F3FBFE", "#E6F6FC", "#B4DFEE", "#0B8DB3", "#E0F4FA", "#D2EDF6"),
+    "rose":   ("#FFF6F6", "#FEEAEC", "#F5C4C8", "#D64550", "#FCE7E9", "#FAD9DC"),
+    "slate":  ("#F8FAFC", "#EFF3F8", "#D6DEE9", "#475569", "#EDF1F6", "#E3E9F1"),
 }
+
+# content top offset inside a container (header occupies ~58px)
+TOP = 58
+
+_uid = 0
+
+
+def next_id(prefix: str) -> str:
+    global _uid
+    _uid += 1
+    return f"{prefix}{_uid}"
 
 
 def esc(text: str) -> str:
-    return html.escape(text, quote=True)
+    return html.escape(str(text), quote=True)
 
 
 def text_width(text: str, size: float) -> float:
@@ -36,14 +50,16 @@ def text_width(text: str, size: float) -> float:
             width += size
         elif ch in "il.,:;'| ":
             width += size * 0.32
+        elif ch.isupper():
+            width += size * 0.66
         else:
-            width += size * 0.58
+            width += size * 0.56
     return width
 
 
 def wrap(text: str, size: float, max_width: float) -> list[str]:
     lines: list[str] = []
-    for raw in text.split("\n"):
+    for raw in str(text).split("\n"):
         if not raw:
             lines.append("")
             continue
@@ -58,24 +74,82 @@ def wrap(text: str, size: float, max_width: float) -> list[str]:
     return lines
 
 
+def defs() -> str:
+    return (
+        "<defs>\n"
+        "  <filter id=\"shadowCard\" x=\"-20%\" y=\"-30%\" width=\"140%\" height=\"170%\">\n"
+        "    <feDropShadow dx=\"0\" dy=\"2\" stdDeviation=\"2.4\" flood-color=\"#0F172A\" flood-opacity=\"0.10\"/>\n"
+        "  </filter>\n"
+        "  <filter id=\"shadowBox\" x=\"-6%\" y=\"-8%\" width=\"112%\" height=\"122%\">\n"
+        "    <feDropShadow dx=\"0\" dy=\"4\" stdDeviation=\"6\" flood-color=\"#0F172A\" flood-opacity=\"0.08\"/>\n"
+        "  </filter>\n"
+        "  <marker id=\"arrowHead\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">\n"
+        "    <path d=\"M 1 1.5 L 8.5 5 L 1 8.5 Z\" fill=\"#8FA3BF\"/>\n"
+        "  </marker>\n"
+        "  <marker id=\"arrowHeadSoft\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">\n"
+        "    <path d=\"M 1 1.5 L 8.5 5 L 1 8.5 Z\" fill=\"#B6C4D8\"/>\n"
+        "  </marker>\n"
+        "</defs>"
+    )
+
+
+def ellipsis(text: str, size: float, max_width: float) -> str:
+    """Truncate a single line with an ellipsis so it never overflows its card."""
+    if text_width(text, size) <= max_width:
+        return text
+    out = ""
+    for ch in text:
+        if text_width(out + ch, size) > max_width - size:
+            break
+        out += ch
+    return out.rstrip() + "…"
+
+
 def card(x: float, y: float, w: float, h: float, title: str, sub: str, colour: str,
-         title_size: float = 14.5, sub_size: float = 11.5) -> str:
-    _, _, accent, tint = PALETTE[colour]
+         title_size: float = 14.5, sub_size: float = 11.5, *, shadow: bool = True) -> str:
+    _, _, border, accent, tint, _ = PALETTE[colour]
     parts = [
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>',
-        f'<rect x="{x}" y="{y + 7}" width="4" height="{h - 14}" rx="2" fill="{accent}"/>',
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2"'
+        + (' filter="url(#shadowCard)"' if shadow else '') + '/>',
+        f'<rect x="{x + 9}" y="{y + 11}" width="4.5" height="{max(10, h - 22)}" rx="2.25" fill="{accent}"/>',
     ]
-    tx = x + 14
-    avail = w - 24
-    tl = wrap(title, title_size, avail)[:2]
-    ty = y + 20
+    tx = x + 23
+    avail = w - 36
+
+    # Compact rows (h < 48): single baseline, bold title on the left, muted text right-aligned.
+    if h < 48:
+        base = y + h / 2 + title_size * 0.36
+        t = ellipsis(title, title_size, avail)
+        parts.append(
+            f'<text x="{tx}" y="{base:.1f}" font-size="{title_size}" font-weight="700" fill="#1F2937">{esc(t)}</text>'
+        )
+        if sub:
+            title_w = text_width(t, title_size)
+            sub_avail = avail - title_w - 14
+            if sub_avail > 60:
+                s = ellipsis(sub.replace("\n", " · "), sub_size, sub_avail)
+                parts.append(
+                    f'<text x="{x + w - 13}" y="{base:.1f}" font-size="{sub_size}" fill="#64748B" text-anchor="end">{esc(s)}</text>'
+                )
+        return "\n".join(parts)
+
+    tl = wrap(title, title_size, avail)
+    if len(tl) > 2:
+        tl = tl[:2]
+        tl[-1] = ellipsis(tl[-1], title_size, avail)
+    ty = y + 23
     for i, line in enumerate(tl):
         parts.append(
             f'<text x="{tx}" y="{ty + i * (title_size + 3)}" font-size="{title_size}" font-weight="700" fill="#1F2937">{esc(line)}</text>'
         )
     if sub:
         sy = ty + len(tl) * (title_size + 3) + 1
-        sl = wrap(sub, sub_size, avail)[:4]
+        # only keep as many lines as fit inside the card
+        max_lines = max(1, int((y + h - 8 - sy) // (sub_size + 4)) + 1)
+        sl = wrap(sub, sub_size, avail)
+        if len(sl) > max_lines:
+            sl = sl[:max_lines]
+            sl[-1] = ellipsis(sl[-1], sub_size, avail)
         for i, line in enumerate(sl):
             parts.append(
                 f'<text x="{tx}" y="{sy + i * (sub_size + 4)}" font-size="{sub_size}" fill="#64748B">{esc(line)}</text>'
@@ -83,152 +157,193 @@ def card(x: float, y: float, w: float, h: float, title: str, sub: str, colour: s
     return "\n".join(parts)
 
 
-def container(x: float, y: float, w: float, h: float, num: str, title: str, colour: str) -> str:
-    fill, border, accent, _ = PALETTE[colour]
+def container(x: float, y: float, w: float, h: float, num: str, title: str, colour: str,
+              *, subtitle: str | None = None, radius: int = 24) -> str:
+    fill_top, fill_bot, border, accent, _, _ = PALETTE[colour]
+    gid = next_id("g")
+    parts = [
+        f'<linearGradient id="{gid}" x1="0" y1="0" x2="0.6" y2="1">'
+        f'<stop offset="0" stop-color="{fill_top}"/><stop offset="1" stop-color="{fill_bot}"/></linearGradient>',
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="url(#{gid})" stroke="{border}" stroke-width="1.6" filter="url(#shadowBox)"/>',
+        f'<rect x="{x + 16}" y="{y + 14}" width="26" height="26" rx="9" fill="{accent}"/>',
+        f'<text x="{x + 29}" y="{y + 31.5}" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">{esc(num)}</text>',
+        f'<text x="{x + 50}" y="{y + 30}" font-size="14.5" font-weight="700" fill="{accent}">{esc(title)}</text>',
+    ]
+    if subtitle:
+        parts.append(f'<text x="{x + 50}" y="{y + 46}" font-size="11.5" fill="#7C8BA1">{esc(subtitle)}</text>')
+    return "\n".join(parts)
+
+
+def arrow_down(x: float, y1: float, y2: float, colour: str = "#8FA3BF") -> str:
+    marker = "arrowHead" if colour == "#8FA3BF" else "arrowHeadSoft"
     return (
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{fill}" stroke="{border}" stroke-width="1.6"/>\n'
-        f'<circle cx="{x + 26}" cy="{y + 24}" r="12" fill="{accent}"/>\n'
-        f'<text x="{x + 26}" y="{y + 28.5}" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">{esc(num)}</text>\n'
-        f'<text x="{x + 46}" y="{y + 29}" font-size="14" font-weight="700" fill="{accent}">{esc(title)}</text>'
+        f'<line x1="{x}" y1="{y1}" x2="{x}" y2="{y2 - 4}" stroke="{colour}" stroke-width="1.8" marker-end="url(#{marker})"/>'
     )
 
 
-def arrow_down(x: float, y1: float, y2: float, colour: str = "#94A3B8") -> str:
+def arrow_right(x1: float, x2: float, y: float, colour: str = "#8FA3BF", *, both: bool = False) -> str:
+    marker = "arrowHead" if colour == "#8FA3BF" else "arrowHeadSoft"
+    start = f' marker-start="url(#{marker})"' if both else ""
     return (
-        f'<line x1="{x}" y1="{y1}" x2="{x}" y2="{y2 - 7}" stroke="{colour}" stroke-width="1.6"/>\n'
-        f'<polygon points="{x - 5},{y2 - 8} {x + 5},{y2 - 8} {x},{y2}" fill="{colour}"/>'
+        f'<line x1="{x1}" y1="{y}" x2="{x2 - 4}" y2="{y}" stroke="{colour}" stroke-width="1.8"{start} marker-end="url(#{marker})"/>'
     )
 
 
-def arrow_right(x1: float, x2: float, y: float, colour: str = "#94A3B8") -> str:
-    return (
-        f'<line x1="{x1}" y1="{y}" x2="{x2 - 7}" y2="{y}" stroke="{colour}" stroke-width="1.6"/>\n'
-        f'<polygon points="{x2 - 8},{y - 5} {x2 - 8},{y + 5} {x2},{y}" fill="{colour}"/>'
-    )
-
-
-def legend(x: float, y: float) -> str:
-    items = [
-        ("#2F80ED", "桌面端 / 接入"), ("#12B76A", "Host 编排"), ("#7A5AF8", "执行内核"),
-        ("#F79009", "Harness 治理"), ("#0BA5EC", "存储与状态"), ("#F04438", "外部与评测"),
+def legend(x: float, y: float, items: list[tuple[str, str]] | None = None) -> str:
+    items = items or [
+        ("#2563EB", "桌面端 / 接入"), ("#0E9F6E", "Host 编排"), ("#6D4AE0", "执行内核"),
+        ("#C97A0A", "Harness 治理"), ("#0B8DB3", "存储与状态"), ("#D64550", "外部与评测"),
     ]
     out, cx = [], x
     for colour, label in items:
-        out.append(f'<circle cx="{cx}" cy="{y}" r="5" fill="{colour}"/>')
-        out.append(f'<text x="{cx + 10}" y="{y + 4}" font-size="12" fill="#475569">{esc(label)}</text>')
-        cx += 22 + text_width(label, 12)
+        out.append(f'<circle cx="{cx + 5}" cy="{y}" r="5" fill="{colour}"/>')
+        out.append(f'<text x="{cx + 15}" y="{y + 4}" font-size="12" fill="#5B6B82">{esc(label)}</text>')
+        cx += 30 + text_width(label, 12)
     return "\n".join(out)
+
+
+def note_line(x: float, y: float, text: str, *, anchor: str = "middle", size: float = 12.5,
+              colour: str = "#64748B", weight: str = "400") -> str:
+    return f'<text x="{x}" y="{y}" font-size="{size}" fill="{colour}" text-anchor="{anchor}" font-weight="{weight}">{esc(text)}</text>'
+
+
+def header(width: int, caption: str = "") -> list[str]:
+    out = [legend(28, 30)]
+    if caption:
+        out.append(f'<text x="{width - 28}" y="30" font-size="12" fill="#94A3B8" text-anchor="end">{esc(caption)}</text>')
+    return out
 
 
 def svg_doc(width: int, height: int, body: list[str]) -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
         f'font-family="{FONT}">\n'
-        f'<rect width="{width}" height="{height}" fill="#FFFFFF"/>\n'
+        + defs() + "\n"
+        + f'<rect width="{width}" height="{height}" fill="#FFFFFF"/>\n'
         + "\n".join(body)
         + "\n</svg>\n"
     )
 
 
-# ---------------------------------------------------------------- overall ----
-def build_overview() -> str:
-    W, H = 1500, 1010
-    b: list[str] = []
-    b.append(legend(28, 30))
-    b.append('<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">Ovi-Agent · 整体架构</text>')
+def rows(y: float, count: int, h: float, gap: float) -> list[float]:
+    return [y + i * (h + gap) for i in range(count)]
 
-    # 1 clients
-    b.append(container(28, 56, 1444, 128, "01", "桌面端 · Electron + React", "blue"))
+
+def block_h(count: int, h: float, gap: float) -> float:
+    return TOP + count * h + (count - 1) * gap + 16
+
+
+# ============================================================== 01 overall ====
+def build_overview() -> str:
+    W, H = 1520, 1080
+    b: list[str] = header(W, "Ovi-Agent · 整体架构")
+    cw = (1444 - 3 * 18) / 4
+
+    y1 = 56
+    h1 = block_h(1, 68, 0)          # 142
+    b.append(container(28, y1, 1444, h1, "01", "桌面端 · Electron + React", "blue",
+                       subtitle="工作台：对话 / 运行 Trace / 记忆治理 / 审批 / 自动化 / 交付物"))
     cards = [
         ("💬 对话工作台", "流式回答 · 计划确认 · 多会话"),
-        ("📊 运行 Trace", "事件回放 · 用量 · 预算"),
+        ("📊 运行 Trace", "事件回放 · 用量 · 预算轨迹"),
         ("🧠 记忆与知识治理", "候选审核 · Wiki · Skill 实验"),
-        ("🔐 审批 / 自动化 / 交付物 / 电脑", "独立置顶审批窗 · 8 个视图"),
-    ]
-    cw = (1444 - 36 - 3 * 16) / 4
-    for i, (t, s) in enumerate(cards):
-        b.append(card(46 + i * (cw + 16), 98, cw, 70, t, s, "blue"))
-    b.append(arrow_down(750, 184, 214))
-
-    # 2 host
-    b.append(container(28, 214, 1444, 122, "02", "Python Host · FastAPI · 127.0.0.1:8765", "teal"))
-    cards = [
-        ("server.py", "HTTP 端点 · WebSocket /rpc Hub · 生命周期"),
-        ("application.py", "70+ RPC · _execute_run · 审批编排 · 自动化"),
-        ("JSON-RPC 2.0", "请求/响应 + 服务端事件广播"),
-        ("本地鉴权与边界", "仅 loopback · 可信 Host 校验 · artifact 下载"),
+        ("🔐 审批 / 自动化 / 交付物", "独立置顶审批窗 · 电脑操作"),
     ]
     for i, (t, s) in enumerate(cards):
-        b.append(card(46 + i * (cw + 16), 252, cw, 66, t, s, "teal"))
-    b.append(arrow_down(750, 336, 366))
+        b.append(card(48 + i * (cw + 18), y1 + TOP, cw, 68, t, s, "blue"))
+    y2 = y1 + h1 + 28
+    b.append(arrow_down(750, y1 + h1, y2))
 
-    # 3 runtime + harness (side by side)
-    b.append(container(28, 366, 706, 300, "03", "执行内核 · Agent Runtime / Loop", "purple"))
-    b.append(container(750, 366, 722, 300, "04", "Harness 治理层 · 可插拔策略", "amber"))
+    h2 = block_h(1, 66, 0)
+    b.append(container(28, y2, 1444, h2, "02", "Python Host · FastAPI · 127.0.0.1:8765", "teal",
+                       subtitle="JSON-RPC 2.0 Hub：请求 / 响应 + 服务端事件广播"))
+    host = [
+        ("server.py", "HTTP 端点 · WS /rpc · 生命周期"),
+        ("application.py", "70+ RPC · _execute_run · 审批编排"),
+        ("事件与广播", "agent.event · approval.* · artifact.created"),
+        ("本地边界", "仅 loopback · 可信 Host 校验 · 下载鉴权"),
+    ]
+    for i, (t, s) in enumerate(host):
+        b.append(card(48 + i * (cw + 18), y2 + TOP, cw, 66, t, s, "teal"))
+    y3 = y2 + h2 + 28
+    b.append(arrow_down(750, y2 + h2, y3))
+
+    rows5 = rows(y3 + TOP, 5, 46, 8)
+    h3 = block_h(5, 46, 8)
+    b.append(container(28, y3, 700, h3, "03", "执行内核 · Agent Runtime", "purple",
+                       subtitle="模型提议，Host 决策；每一轮固定顺序"))
+    b.append(container(756, y3, 716, h3, "04", "Harness 治理层 · 可插拔策略", "amber",
+                       subtitle="审批 / 沙箱 / 检查点 / 证据 / MCP / 电脑"))
     left = [
-        ("agent.py · ModelClient", "OpenAI Chat / Responses · Anthropic Messages"),
-        ("ToolExecutor", "工具可见性 · plan 白名单 · 审批 · 沙箱路径"),
-        ("context.py · ContextManager", "token 估算 · 裁剪 · 滚动摘要"),
-        ("runtime_policy.py", "三级预算（80k/100k/120k）· 重复调用守卫"),
-        ("computer_guard.py", "电脑操作停滞守卫 · 3 次失败/画面不变"),
+        ("agent.py · ModelClient", "OpenAI Chat / Responses · Anthropic Messages · 流式"),
+        ("ToolExecutor", "可见性 · plan 白名单 · 审批 · 沙箱路径"),
+        ("context.py · ContextManager", "token 估算 · 工具结果压缩 · 滚动摘要"),
+        ("runtime_policy.py", "三级预算 80k/100k/120k · 重复调用守卫"),
+        ("computer_guard.py", "连续 3 次失败 / 画面不变 → 停滞守卫"),
     ]
     for i, (t, s) in enumerate(left):
-        b.append(card(46, 402 + i * 50, 670, 42, t, s, "purple", 13.5, 10.8))
+        b.append(card(48, rows5[i], 660, 46, t, s, "purple", 13.5, 10.8))
     right = [
-        ("permissions.py", "作用域 run>conversation>global · HMAC 参数绑定"),
-        ("sandbox.py · SandboxSupervisor", "Seatbelt · 环境变量白名单 · 拒绝降级"),
+        ("permissions.py", "run > conversation > global · HMAC 参数绑定"),
+        ("sandbox.py · SandboxSupervisor", "Seatbelt · 环境白名单 · 拒绝降级"),
         ("checkpoint.py", "模型输入边界 · 步骤边界 · 恢复克隆"),
         ("evidence.py", "工具结果原文 · content_sha256"),
         ("mcp.py · McpManager", "stdio 子进程 · 单 in-flight · 失败不重发"),
     ]
     for i, (t, s) in enumerate(right):
-        b.append(card(768, 402 + i * 50, 686, 42, t, s, "amber", 13.5, 10.8))
-    b.append(arrow_down(380, 666, 696))
-    b.append(arrow_down(1110, 666, 696))
+        b.append(card(776, rows5[i], 676, 46, t, s, "amber", 13.5, 10.8))
+    y4 = y3 + h3 + 28
+    b.append(arrow_down(378, y3 + h3, y4))
+    b.append(arrow_down(1114, y3 + h3, y4))
 
-    # 4 store + external
-    b.append(container(28, 696, 706, 180, "05", "状态与存储", "cyan"))
+    rows4 = rows(y4 + TOP, 4, 40, 6)
+    h4 = block_h(4, 40, 6)
+    b.append(container(28, y4, 700, h4, "05", "状态与存储", "cyan",
+                       subtitle="SQLite WAL 为运行事实 · Markdown 为记忆持久源"))
     store = [
         ("SQLite WAL", "会话 · Run · 事件 · 检查点 · 证据 · 权限规则"),
         ("Markdown 持久化", "memory/*.md · CORE.md · 可重建 SQLite 投影"),
         ("数据目录", "artifacts · screenshots · skills · settings"),
+        ("kv / 迁移", "schema v6 · 升级前自动备份"),
     ]
     for i, (t, s) in enumerate(store):
-        b.append(card(46, 732 + i * 46, 670, 40, t, s, "cyan", 13.5, 10.8))
-    b.append(container(750, 696, 722, 180, "06", "模型与外部资源", "rose"))
+        b.append(card(48, rows4[i], 660, 40, t, s, "cyan", 13, 10.5))
+    b.append(container(756, y4, 716, h4, "06", "模型与外部资源", "rose",
+                       subtitle="模型 API · MCP Servers · RSI 容器 · macOS Helper"))
     ext = [
         ("模型 API", "OpenAI · DeepSeek · Qwen · Anthropic"),
-        ("MCP Servers", "沙箱子进程 · 权限 human_approval / allowed / forbidden"),
-        ("RSI 容器 / macOS Computer Helper", "Docker 一次性容器 · Swift stdio 辅助进程"),
+        ("MCP Servers", "权限 allowed / human_approval / forbidden"),
+        ("RSI 评测容器", "Docker 一次性容器 · 无网络只读"),
+        ("macOS Computer Helper", "Swift stdio JSON · 文件锁租约"),
     ]
     for i, (t, s) in enumerate(ext):
-        b.append(card(768, 732 + i * 46, 686, 40, t, s, "rose", 13.5, 10.8))
+        b.append(card(776, rows4[i], 676, 40, t, s, "rose", 13, 10.5))
 
-    b.append('<text x="750" y="930" font-size="12" fill="#64748B" text-anchor="middle">'
-             '数据目录默认 backend/.ovi-agent ｜ 工作区默认 backend/workspace ｜ 前端通过 WebSocket /rpc 与 Host 通信</text>')
+    ny = y4 + h4 + 34
+    b.append(note_line(760, ny, "数据目录默认 backend/.ovi-agent ｜ 工作区默认 backend/workspace ｜ 前端通过 WebSocket /rpc 与 Host 通信"))
+    b.append(note_line(760, ny + 26, "长任务主线：Run 可中断可恢复 · 预算三级防失控 · 知识先候选后审核 · Skill 经验经 RSI 评估才发布", colour="#94A3B8", size=12))
     return svg_doc(W, H, b)
 
 
-# ---------------------------------------------------------------- run loop ---
+# ============================================================== 02 run loop ====
 def build_run_loop() -> str:
-    W, H = 1500, 700
-    b: list[str] = []
-    b.append(legend(28, 30))
-    b.append('<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">一次普通 Coding Run 的执行闭环</text>')
+    W, H = 1520, 690
+    b: list[str] = header(W, "一次普通 Coding Run 的执行闭环")
 
     steps = [
         ("① 接收消息", "conversation.send\n写入用户消息\n创建 Run(pending)", "blue"),
         ("② 预算检查", "token / 模型调用\nwarning → finalizing\n→ exceeded 终止", "amber"),
-        ("③ 准备上下文", "ContextManager\nprepare_step\n组装 + 压缩", "purple"),
+        ("③ 准备上下文", "ContextManager\nprepare_step\n组装 + 分层压缩", "purple"),
         ("④ 保存检查点", "模型输入边界\nmodel_messages\nusage / next_step", "cyan"),
         ("⑤ 模型调用", "ModelClient\n流式文本 / 推理\n/tool_calls", "purple"),
     ]
-    cw, gap = 256, 28
+    cw, gap = 268, 24
+    r1, r2 = 62, 252
     for i, (t, s, col) in enumerate(steps):
         x = 28 + i * (cw + gap)
-        b.append(card(x, 70, cw, 132, t, s, col, 14.5, 11.5))
+        b.append(card(x, r1, cw, 128, t, s, col, 14.5, 11.5))
         if i < len(steps) - 1:
-            b.append(arrow_right(x + cw, x + cw + gap, 136))
+            b.append(arrow_right(x + cw, x + cw + gap, r1 + 64))
 
     steps2 = [
         ("⑥ 工具执行", "ToolExecutor\n审批 · 沙箱 · 顺序执行\n→ 证据", "blue"),
@@ -238,40 +353,46 @@ def build_run_loop() -> str:
     ]
     for i, (t, s, col) in enumerate(steps2):
         x = 28 + i * (cw + gap)
-        b.append(card(x, 300, cw, 132, t, s, col, 14.5, 11.5))
+        b.append(card(x, r2, cw, 128, t, s, col, 14.5, 11.5))
         if i < len(steps2) - 1:
-            b.append(arrow_right(x + cw, x + cw + gap, 366))
+            b.append(arrow_right(x + cw, x + cw + gap, r2 + 64))
 
-    # loop-back arrow from ⑦ to ②
-    y_from, y_to = 432, 202
-    b.append(f'<path d="M {28 + 1 * (cw + gap) + cw / 2} {y_from} L {28 + 1 * (cw + gap) + cw / 2} {y_from + 26} '
-             f'L {28 + 0 * (cw + gap) + cw / 2} {y_from + 26} L {28 + 0 * (cw + gap) + cw / 2} {y_from + 52}" '
-             f'fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 4"/>')
-    b.append('<text x="750" y="466" font-size="12" fill="#64748B" text-anchor="middle">'
-             '循环：每轮 预算检查 → 上下文 → 检查点 → 模型 → 工具 → 检查点（最多 max_steps=12）</text>')
+    # dashed U-loop from ⑦ bottom back to ② bottom (they are vertically aligned)
+    x_loop = 28 + 1 * (cw + gap) + cw / 2
+    b.append(
+        f'<path d="M {x_loop + 20} {r2 + 128} L {x_loop + 20} {r2 + 150} Q {x_loop + 20} {r2 + 160} {x_loop + 10} {r2 + 160} '
+        f'L {x_loop - 10} {r2 + 160} Q {x_loop - 20} {r2 + 160} {x_loop - 20} {r2 + 150} L {x_loop - 20} {r1 + 134}" '
+        f'fill="none" stroke="#B6C4D8" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrowHeadSoft)"/>'
+    )
+    b.append(note_line(760, 430, "循环：每轮 预算检查 → 上下文 → 检查点 → 模型 → 工具 → 检查点（最多 max_steps=12）",
+                       colour="#64748B", size=12.5))
 
-    b.append(container(28, 492, 1444, 170, "G", "循环与预算约束（防失控）", "amber"))
+    gy = 466
+    b.append(container(28, gy, 1444, block_h(1, 82, 0), "G", "循环与预算约束（防失控）", "amber",
+                       subtitle="三重防线 + 恢复入口：任何一条触发都写入事件与 stop_reason"))
     guards = [
-        ("三级预算", "warning 80k/16 次 · finalizing 100k/20 次\nhard 120k/24 次 → run_budget 终止"),
-        ("强制收尾", "finalizing 时清空工具声明\n追加 final_instruction，禁止再调工具"),
-        ("重复调用守卫", "连续 3 轮相同工具名+参数签名\n→ repeated_tool_call"),
-        ("步数上限", "max_steps 默认 12\n超限 → stop_reason=max_steps"),
-        ("中断与恢复", "run.interrupt → interrupted\nrun.recover 克隆检查点继续"),
+        ("三级预算", "warning 80k/16 次\nfinalizing 100k/20 次\nhard 120k/24 次"),
+        ("强制收尾", "finalizing 清空工具声明\n追加 final_instruction\n禁止再调工具"),
+        ("重复调用守卫", "连续 3 轮相同\n工具名 + 参数签名\n→ repeated_tool_call"),
+        ("步数上限", "max_steps 默认 12\n超限 → stop_reason\n=max_steps"),
+        ("中断与恢复", "run.interrupt → interrupted\nrun.recover 克隆检查点\n继续并继承用量"),
     ]
-    gw = (1444 - 36 - 4 * 14) / 5
+    gw = (1444 - 40 - 4 * 14) / 5
     for i, (t, s) in enumerate(guards):
-        b.append(card(46 + i * (gw + 14), 530, gw, 78, t, s, "amber", 13.5, 10.8))
+        b.append(card(48 + i * (gw + 14), gy + TOP, gw, 82, t, s, "amber", 13.5, 10.8))
     return svg_doc(W, H, b)
 
 
-# ---------------------------------------------------------------- context ----
+# ============================================================== 03 context ====
 def build_context() -> str:
-    W, H = 1500, 660
-    b: list[str] = []
-    b.append(legend(28, 30))
-    b.append('<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">上下文治理 · 每步预算与分层压缩</text>')
+    W, H = 1520, 800
+    b: list[str] = header(W, "上下文治理 · 每步预算与分层压缩")
 
-    b.append(container(28, 56, 560, 300, "A", "系统提示层 · 固定顺序拼接", "purple"))
+    ya = 56
+    rows_a = rows(ya + TOP, 5, 38, 10)
+    ha = block_h(5, 38, 10)
+    b.append(container(28, ya, 520, ha, "A", "系统提示层 · 固定顺序拼接", "purple",
+                       subtitle="prepare_step 每步重建，不写回原始历史"))
     parts = [
         ("基础系统指令", "含模式指令（normal / plan）"),
         ("核心记忆 CORE.md", "稳定事实与偏好"),
@@ -280,72 +401,90 @@ def build_context() -> str:
         ("Skill 目录 · 滚动摘要", "启用 Skill 摘要 · Run context summary"),
     ]
     for i, (t, s) in enumerate(parts):
-        b.append(card(46, 94 + i * 50, 524, 42, t, s, "purple", 13.5, 10.8))
+        b.append(card(48, rows_a[i], 480, 38, t, s, "purple", 13.2, 10.6))
 
-    b.append(container(612, 56, 860, 300, "B", "历史消息 · 每步重新裁剪（分层压缩）", "blue"))
+    rows_b = rows(ya + TOP, 4, 52, 10)
+    hb = block_h(4, 52, 10)
+    b.append(container(572, ya, 900, hb, "B", "历史消息 · 每步重新裁剪（分层压缩）", "blue",
+                       subtitle="阶段标记 compaction_stage：none → tool_results → step_summary"))
     hist = [
-        ("① 工具结果截断", "超限只保留首尾，插入 compacted 标记"),
-        ("② 滚动摘要旧前缀", "保留近期 ~working/2，摘要写入 kv 并校验"),
-        ("③ 按用户轮次丢弃最早消息", "不拆散 assistant tool_call 与 tool 消息"),
-        ("④ 校验 ≤ max_input", "仍超限则抛错，防止静默超窗"),
+        ("① 工具结果截断", "超限只保留首尾，插入 [tool output compacted: N characters]"),
+        ("② 滚动摘要旧前缀", "保留近期约 working/2，摘要写 kv，校验非空/≤24k/有词项重叠"),
+        ("③ 按用户轮次丢弃最早消息", "不拆散 assistant tool_call 与对应 tool 消息"),
+        ("④ 校验 ≤ max_input", "仍超限抛错，防止静默超窗"),
     ]
     for i, (t, s) in enumerate(hist):
-        b.append(card(630, 94 + i * 62, 824, 52, t, s, "blue", 13.5, 10.8))
+        b.append(card(592, rows_b[i], 860, 52, t, s, "blue", 13.2, 10.6))
 
-    b.append(container(28, 386, 1444, 120, "C", "输入预算计算", "teal"))
+    yc = max(ya + ha, ya + hb) + 28
+    b.append(arrow_down(760, max(ya + ha, ya + hb), yc))
+    b.append(container(28, yc, 1444, block_h(1, 74, 0), "C", "输入预算计算 · 每步独立计算", "teal",
+                       subtitle="max_input → working_input → 工具结果预算"))
     budget = [
         ("上下文窗口", "qwen 131072 · claude 200000\ngpt 128000 · deepseek 64000"),
-        ("max_input", "max(8192, min(window-8192, window*0.78))"),
-        ("working_input", "max(4096, max_input*0.86) 再扣工具声明"),
-        ("工具结果预算", "working 的 25%（下限 2048）"),
-        ("Token 估算", "ASCII/4 + 非 ASCII + 4 · 消息 +6"),
+        ("max_input", "max(8192, min(window-8192,\nwindow*0.78))"),
+        ("working_input", "max(4096, max_input*0.86)\n再扣工具声明 token"),
+        ("工具结果预算", "working 的 25%\n（下限 2048）"),
+        ("Token 估算", "ASCII/4 + 非 ASCII + 4\n消息 +6 · tool_calls 计入"),
     ]
-    bw = (1444 - 36 - 4 * 14) / 5
+    bw = (1444 - 40 - 4 * 14) / 5
     for i, (t, s) in enumerate(budget):
-        b.append(card(46 + i * (bw + 14), 424, bw, 68, t, s, "teal", 13.5, 10.5))
+        b.append(card(48 + i * (bw + 14), yc + TOP, bw, 74, t, s, "teal", 13.2, 10.4))
 
-    b.append(arrow_down(750, 356, 386, "#94A3B8"))
-    b.append(container(28, 532, 1444, 110, "D", "输出与观测", "cyan"))
+    yd = yc + block_h(1, 74, 0) + 28
+    b.append(arrow_down(760, yc + block_h(1, 74, 0), yd))
+    b.append(container(28, yd, 1444, block_h(1, 58, 0), "D", "输出与观测", "cyan",
+                       subtitle="裁剪结果只影响模型视图，原始会话与工具记录保持完整"))
     out = [
         ("最终模型输入", "system + 裁剪后的历史 → 模型请求"),
         ("context_prepared 事件", "预算分项 · 压缩阶段 · 前后工具结果 token"),
         ("Trace 可视化", "前端运行页展示分项 token 与压缩阶段"),
     ]
-    ow = (1444 - 36 - 2 * 16) / 3
+    ow = (1444 - 40 - 2 * 16) / 3
     for i, (t, s) in enumerate(out):
-        b.append(card(46 + i * (ow + 16), 570, ow, 58, t, s, "cyan", 13.5, 10.8))
-    b.append(arrow_down(750, 506, 532, "#94A3B8"))
+        b.append(card(48 + i * (ow + 16), yd + TOP, ow, 58, t, s, "cyan", 13.2, 10.6))
+
+    ny = yd + block_h(1, 58, 0) + 32
+    b.append(note_line(760, ny, "例：单轮 shell 输出 120k 字符 → 截断为首尾各 8k + 压缩标记；仍超预算 → 旧前缀摘要 + 近期保留；再超 → 丢弃最早用户轮次",
+                       colour="#64748B", size=12.5))
+    b.append(note_line(760, ny + 26, "恢复时：检查点中的 model_messages 作为起点，下一轮重新走 prepare_step，摘要沿用 kv 中已保存的版本",
+                       colour="#94A3B8", size=12))
     return svg_doc(W, H, b)
 
 
-# ---------------------------------------------------------------- memory -----
+# ============================================================== 04 memory =====
 def build_memory() -> str:
-    W, H = 1500, 700
-    b: list[str] = []
-    b.append(legend(28, 30))
-    b.append('<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">记忆体系 · 分层与候选审核生命周期</text>')
+    W, H = 1520, 730
+    b: list[str] = header(W, "记忆体系 · 分层与候选审核生命周期")
 
-    b.append(container(28, 56, 720, 330, "A", "四层记忆 · 分开治理、分别注入", "purple"))
+    ya = 56
+    rows_l = rows(ya + TOP, 4, 56, 12)
+    hh = block_h(4, 56, 12)
+    b.append(container(28, ya, 720, hh, "A", "四层记忆 · 分开治理、分别注入", "purple",
+                       subtitle="不是一份大文本，而是四种不同生命周期的事实"))
     layers = [
-        ("消息 Messages", "会话原文 · 经压缩后进入上下文"),
+        ("消息 Messages", "会话原文 · 经分层压缩后进入上下文"),
         ("长期记忆 Memories", "SQLite + memory/*.md · 候选审核后生效"),
         ("核心记忆 CORE.md", "稳定事实与偏好 · 修订保留版本"),
         ("Wiki / Task", "带来源项目知识 · Task Spec 版本绑定"),
     ]
     for i, (t, s) in enumerate(layers):
-        b.append(card(46, 94 + i * 68, 684, 58, t, s, "purple", 14, 11.2))
+        b.append(card(48, rows_l[i], 680, 56, t, s, "purple", 14, 11.2))
 
-    b.append(container(772, 56, 700, 330, "B", "长期记忆检索 · 最多 5 条已审核摘要", "teal"))
+    b.append(container(772, ya, 700, hh, "B", "长期记忆检索 · 最多 5 条已审核摘要", "teal",
+                       subtitle="混合召回，嵌入不可用时降级不阻断 Run"))
     search = [
-        ("FTS5 trigram", "bm25 召回 · 短中文查询 LIKE 兜底"),
-        ("向量召回（可选）", "嵌入服务 · 失败降级 FTS5 不阻断 Run"),
+        ("FTS5 trigram", "bm25 召回 · 2 字短中文查询 LIKE 兜底"),
+        ("向量召回（可选）", "嵌入服务 · 余弦 ≥ 0.25 · 失败降级 FTS5"),
         ("RRF 融合", "1/(60+rank) 合并 FTS 与向量排名"),
-        ("过滤与注入", "仅 active 且有 review · 摘要线索注入"),
+        ("过滤与注入", "仅 active 且有 review · 摘要线索注入系统提示"),
     ]
     for i, (t, s) in enumerate(search):
-        b.append(card(790, 94 + i * 68, 664, 58, t, s, "teal", 14, 11.2))
+        b.append(card(792, rows_l[i], 660, 56, t, s, "teal", 14, 11.2))
 
-    b.append(container(28, 416, 1444, 250, "C", "候选审核生命周期（长期记忆 / Wiki / Skill）", "amber"))
+    yc = ya + hh + 28
+    b.append(container(28, yc, 1444, block_h(1, 112, 0), "C", "候选审核生命周期（长期记忆 / Wiki / Skill）", "amber",
+                       subtitle="先生成 candidate，必须通过 5 项人工检查才进入 active"))
     flow = [
         ("来源", "post_run 反思\nmemory_create / wiki_propose\n用户手动 propose", "blue"),
         ("candidate 候选", "risk_flags 自动扫描\n敏感信息 / 提示注入\n不进入模型上下文", "amber"),
@@ -353,27 +492,32 @@ def build_memory() -> str:
         ("active 生效", "写入 FTS / 向量 / Markdown\n进入后续 Run 上下文", "teal"),
         ("版本与隔离", "superseded / archived\nquarantined\n保留版本链可回滚", "cyan"),
     ]
-    fw = (1444 - 36 - 4 * 26) / 5
+    fw = (1444 - 40 - 4 * 26) / 5
     for i, (t, s, col) in enumerate(flow):
-        x = 46 + i * (fw + 26)
-        b.append(card(x, 458, fw, 118, t, s, col, 14.5, 11))
+        x = 48 + i * (fw + 26)
+        b.append(card(x, yc + TOP, fw, 112, t, s, col, 14.2, 11))
         if i < len(flow) - 1:
-            b.append(arrow_right(x + fw, x + fw + 26, 516))
-    b.append('<text x="750" y="606" font-size="12.5" fill="#64748B" text-anchor="middle">'
-             '不通过任一项 → quarantined（不进入上下文）；容量满（active &gt; 50）→ 维护模型按保留分数归档，无模型时只记录 deferred</text>')
-    b.append('<text x="750" y="632" font-size="12.5" fill="#64748B" text-anchor="middle">'
-             '反思触发条件：内容长度 ≥ 240 或包含持久偏好关键词（prefer / remember / 记住 / 偏好 …）；标题+摘要 Jaccard ≥ 0.72 去重合并</text>')
+            b.append(arrow_right(x + fw, x + fw + 26, yc + TOP + 56))
+
+    ny = yc + block_h(1, 112, 0) + 30
+    b.append(note_line(760, ny, "不通过任一项 → quarantined（不进入上下文）；active > 50 条 → 维护模型按保留分数归档，无模型时记录 deferred",
+                       colour="#64748B", size=12.5))
+    b.append(note_line(760, ny + 26, "反思触发：内容 ≥ 240 字 或 命中持久偏好关键词（prefer / remember / 记住 / 偏好 …）；标题+摘要 Jaccard ≥ 0.72 去重合并",
+                       colour="#64748B", size=12.5))
+    b.append(note_line(760, ny + 52, "版本链：修订生成新记录并 supersedes 旧版；隔离后不再注入，但历史与来源仍可追溯",
+                       colour="#94A3B8", size=12))
     return svg_doc(W, H, b)
 
 
-# ---------------------------------------------------------------- tools ------
+# ============================================================== 05 tools ======
 def build_tools() -> str:
-    W, H = 1500, 640
-    b: list[str] = []
-    b.append(legend(28, 30))
-    b.append('<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">工具治理 · 三层工具与审批门</text>')
+    W, H = 1520, 760
+    b: list[str] = header(W, "工具治理 · 三层工具与审批门")
 
-    b.append(container(28, 56, 470, 320, "A", "常驻核心工具", "teal"))
+    ya = 56
+    rows_a = rows(ya + TOP, 4, 54, 12)
+    ha = block_h(4, 54, 12)
+    b.append(container(28, ya, 452, ha, "A", "常驻核心工具", "teal", subtitle="每步模型可见，无需激活"))
     core = [
         ("文件", "read_file · list_files · write_file"),
         ("命令与网络", "shell · web_search · get_current_time"),
@@ -381,9 +525,10 @@ def build_tools() -> str:
         ("发现", "tool_catalog"),
     ]
     for i, (t, s) in enumerate(core):
-        b.append(card(46, 96 + i * 66, 434, 56, t, s, "teal", 14, 11))
+        b.append(card(48, rows_a[i], 412, 54, t, s, "teal", 14, 11))
 
-    b.append(container(518, 56, 470, 320, "B", "可选工具 · tool_catalog 激活", "blue"))
+    b.append(container(504, ya, 472, ha, "B", "可选工具 · tool_catalog 激活", "blue",
+                       subtitle="每次最多激活 8 个，恢复时沿用 activated_tools"))
     opt = [
         ("记忆", "memory_* · core_memory_*"),
         ("Wiki / 证据", "wiki_* · evidence_*"),
@@ -391,51 +536,58 @@ def build_tools() -> str:
         ("网络 / 发布 / Skill", "http_request · artifact_publish · skill_read"),
     ]
     for i, (t, s) in enumerate(opt):
-        b.append(card(536, 96 + i * 66, 434, 56, t, s, "blue", 14, 11))
+        b.append(card(524, rows_a[i], 432, 54, t, s, "blue", 14, 11))
 
-    b.append(container(1008, 56, 464, 320, "C", "动态工具 · 激活后可见", "purple"))
+    b.append(container(1000, ya, 472, ha, "C", "动态工具 · 激活后可见", "purple",
+                       subtitle="MCP 与电脑操作按需加入工具集"))
+    rows_c = rows(ya + TOP, 3, 68, 12)
     dyn = [
         ("MCP 工具", "mcp__server__tool · 权限 allowed / human_approval / forbidden"),
-        ("电脑操作", "computer_*（observe 之外需审批）"),
-        ("按需激活", "每次 tool_catalog 最多激活 8 个 · 恢复时沿用 activated_tools"),
+        ("电脑操作", "computer_observe / click / type / key / scroll / open_app …"),
+        ("激活状态", "按 Run 持久化；恢复的 Run 继续使用同一激活集合"),
     ]
     for i, (t, s) in enumerate(dyn):
-        b.append(card(1026, 96 + i * 80, 428, 70, t, s, "purple", 14, 11))
+        b.append(card(1020, rows_c[i], 432, 68, t, s, "purple", 14, 11))
 
-    b.append(container(28, 406, 1444, 126, "D", "执行前检查顺序（工具侧的强制判断）", "amber"))
+    yd = ya + ha + 28
+    b.append(arrow_down(760, ya + ha, yd))
+    b.append(container(28, yd, 1444, block_h(1, 72, 0), "D", "执行前检查顺序（工具侧的强制判断）", "amber",
+                       subtitle="模型只能提议；每一道门都由 Host 判断"))
     gates = [
-        ("① benchmark", "固定 4 个本地仓库工具"),
-        ("② plan 白名单", "PLAN_ALLOWED_TOOLS"),
-        ("③ 可见性", "核心 ∪ 已激活"),
-        ("④ 审批", "permission_rules + HMAC"),
-        ("⑤ 沙箱", "路径 / 环境 / 参数"),
-        ("⑥ 执行", "记录证据"),
+        ("① benchmark", "固定 4 个\n本地仓库工具"),
+        ("② plan 白名单", "PLAN_ALLOWED_\nTOOLS"),
+        ("③ 可见性", "核心 ∪ 已激活\n未激活提示先 catalog"),
+        ("④ 审批", "permission_rules\n+ HMAC 参数绑定"),
+        ("⑤ 沙箱", "路径 / 环境 / 参数\nSSRF 校验"),
+        ("⑥ 执行", "记录证据\n写回 tool 消息"),
     ]
-    gw = (1444 - 36 - 5 * 14) / 6
+    gw = (1444 - 40 - 5 * 14) / 6
     for i, (t, s) in enumerate(gates):
-        b.append(card(46 + i * (gw + 14), 444, gw, 74, t, s, "amber", 13.5, 10.5))
+        b.append(card(48 + i * (gw + 14), yd + TOP, gw, 72, t, s, "amber", 13.2, 10.4))
 
-    b.append(container(28, 552, 1444, 110, "E", "双层边界 · 文件与进程", "rose"))
+    ye = yd + block_h(1, 72, 0) + 24
+    b.append(container(28, ye, 1444, block_h(1, 66, 0), "E", "双层边界 · 文件与进程", "rose",
+                       subtitle="需要隔离但平台不支持时直接拒绝，绝不降级裸执行"))
     bounds = [
-        ("文件边界", "SandboxSupervisor.resolve 折叠 .. 与符号链接 · 必须仍在 workspace 内"),
-        ("进程边界", "shlex 拆 argv · 环境变量白名单 · macOS Seatbelt · 非 macOS 拒绝降级"),
-        ("网络边界", "SSRF 校验解析 IP 拒绝私网/回环 · 重定向复检 · MCP 域名白名单"),
-        ("审批作用域", "once / run / conversation / global · 无规则待审批 · 持久规则需系统密钥"),
+        ("文件边界", "resolve 折叠 .. 与符号链接\n必须仍在 workspace 内"),
+        ("进程边界", "shlex 拆 argv · 环境变量白名单\nmacOS Seatbelt · 非 macOS 拒绝"),
+        ("网络边界", "SSRF 校验拒绝私网/回环\n重定向复检 · MCP 域名白名单"),
+        ("审批作用域", "once / run / conversation / global\n无规则待审批 · 持久规则需系统密钥"),
     ]
-    bw = (1444 - 36 - 3 * 14) / 4
+    bw = (1444 - 40 - 3 * 14) / 4
     for i, (t, s) in enumerate(bounds):
-        b.append(card(46 + i * (bw + 14), 588, bw, 60, t, s, "rose", 13.5, 10.5))
+        b.append(card(48 + i * (bw + 14), ye + TOP, bw, 66, t, s, "rose", 13.2, 10.4))
     return svg_doc(W, H, b)
 
 
-# ---------------------------------------------------------------- skills -----
+# ============================================================== 06 skills =====
 def build_skills() -> str:
-    W, H = 1500, 640
-    b: list[str] = []
-    b.append(legend(28, 30))
-    b.append('<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">Skill 自进化 · 人类门控的 RSI 闭环</text>')
+    W, H = 1520, 700
+    b: list[str] = header(W, "Skill 自进化 · 人类门控的 RSI 闭环")
 
-    b.append(container(28, 56, 1444, 200, "A", "候选提炼 · 人工审核", "blue"))
+    ya = 56
+    b.append(container(28, ya, 1444, block_h(1, 108, 0), "A", "候选提炼 · 人工审核", "blue",
+                       subtitle="成功轨迹 → 候选 → 5 项人工检查；永不自动启用"))
     a1 = [
         ("① 成功 Run 轨迹", "≥ 2 个有效工具步骤\n工具名+参数键签名聚合\nJaccard≥0.8 合并"),
         ("② 生成 instructions", "模板或模型蒸馏\n过滤密钥/绝对路径\n扫描风险标记"),
@@ -443,14 +595,17 @@ def build_skills() -> str:
         ("④ 人工 5 项审核", "relevance / source / applicability\n敏感信息 / 提示注入\n源 Run 必须存在"),
         ("⑤ 通过 / 隔离", "approved 才可进入 RSI\n风险或来源不通过\n→ quarantined"),
     ]
-    aw = (1444 - 36 - 4 * 18) / 5
+    aw = (1444 - 40 - 4 * 18) / 5
     for i, (t, s) in enumerate(a1):
-        x = 46 + i * (aw + 18)
-        b.append(card(x, 96, aw, 110, t, s, "blue", 13.5, 10.8))
+        x = 48 + i * (aw + 18)
+        b.append(card(x, ya + TOP, aw, 108, t, s, "blue", 13.2, 10.6))
         if i < len(a1) - 1:
-            b.append(arrow_right(x + aw, x + aw + 18, 150))
+            b.append(arrow_right(x + aw, x + aw + 18, ya + TOP + 54))
 
-    b.append(container(28, 276, 1444, 220, "B", "RSI 受控评测（skill_rsi）", "purple"))
+    yb = ya + block_h(1, 108, 0) + 28
+    b.append(arrow_down(760, ya + block_h(1, 108, 0), yb))
+    b.append(container(28, yb, 1444, block_h(1, 108, 0), "B", "RSI 受控评测（skill_rsi）", "purple",
+                       subtitle="dev 集迭代 → 冻结 winner → holdout 验证 → 统计门槛 → 消融归因"))
     a2 = [
         ("① dev 集 A/B", "单点编辑（anchor 唯一）\n每轮最多 1 处改动\n通过才接受，≤3 轮"),
         ("② 冻结 winner", "回归集对照 incumbent\n禁止再提议\n冻结后不可改"),
@@ -459,25 +614,509 @@ def build_skills() -> str:
         ("⑤ 消融与归因", "逐条撤销消融\nShapley 归因\n交互项分析"),
     ]
     for i, (t, s) in enumerate(a2):
-        x = 46 + i * (aw + 18)
-        b.append(card(x, 316, aw, 110, t, s, "purple", 13.5, 10.8))
+        x = 48 + i * (aw + 18)
+        b.append(card(x, yb + TOP, aw, 108, t, s, "purple", 13.2, 10.6))
         if i < len(a2) - 1:
-            b.append(arrow_right(x + aw, x + aw + 18, 370))
-    b.append('<text x="750" y="448" font-size="12.5" fill="#64748B" text-anchor="middle">'
-             '发布门槛：样本量 · 质量提升 CI 下界 &gt; 0 · token / 调用增幅 ≤ 125% · 无家族退化 · 不劣于无 Skill · 不劣于 incumbent</text>')
-    b.append('<text x="750" y="472" font-size="12.5" fill="#64748B" text-anchor="middle">'
-             '未通过 → rejected；通过 → awaiting_review；人工复核通过才安装并写入版本历史</text>')
+            b.append(arrow_right(x + aw, x + aw + 18, yb + TOP + 54))
 
-    b.append(container(28, 516, 1444, 100, "C", "发布与回滚", "teal"))
+    ny = yb + block_h(1, 108, 0) + 28
+    b.append(note_line(760, ny, "发布门槛：样本量 · 质量提升 CI 下界 > 0 · token / 调用增幅 ≤ 125% · 无家族退化 · 不劣于无 Skill · 不劣于 incumbent",
+                       colour="#64748B", size=12.5))
+    b.append(note_line(760, ny + 26, "未通过 → rejected；通过 → awaiting_review；人工复核通过才安装并写入版本历史",
+                       colour="#64748B", size=12.5))
+
+    yc = ny + 52
+    b.append(container(28, yc, 1444, block_h(1, 62, 0), "C", "发布与回滚", "teal",
+                       subtitle="所有实验、版本、哈希与人工复核记录可追溯"))
     a3 = [
         ("人工复核 review", "5 项检查全 true · winner_hash 校验"),
         ("版本化安装", "_install_skill · skill_versions 记录"),
         ("rollback", "恢复旧版为新版本 / 停用"),
         ("失败闭环", "rejected / cancelled / failed 保留实验记录"),
     ]
-    w3 = (1444 - 36 - 3 * 14) / 4
+    w3 = (1444 - 40 - 3 * 14) / 4
     for i, (t, s) in enumerate(a3):
-        b.append(card(46 + i * (w3 + 14), 552, w3, 50, t, s, "teal", 13.5, 10.8))
+        b.append(card(48 + i * (w3 + 14), yc + TOP, w3, 62, t, s, "teal", 13.2, 10.6))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 07 state ======
+def build_state() -> str:
+    W, H = 1520, 690
+    b: list[str] = header(W, "Run 状态机 · 检查点与恢复")
+
+    ya = 56
+    rows_a = rows(ya + TOP, 4, 52, 10)
+    ha = block_h(4, 52, 10)
+    b.append(container(28, ya, 720, ha, "A", "Run 状态与流转", "blue",
+                       subtitle="pending → running → 终态；恢复创建新 Run 而非复活旧 Run"))
+    states = [
+        ("pending", "已创建，等待执行", "slate"),
+        ("running", "执行循环中，持续保存检查点", "blue"),
+        ("completed", "模型不再调用工具，正常结束", "teal"),
+        ("failed / cancelled / interrupted", "异常 / 取消 / 主动中断（保留检查点）", "rose"),
+    ]
+    for i, (t, s, col) in enumerate(states):
+        b.append(card(48, rows_a[i], 680, 52, t, s, col, 14, 11))
+
+    b.append(container(772, ya, 700, ha, "B", "检查点保存什么（state 字段）", "cyan",
+                       subtitle="模型请求前 + 每轮工具执行后各保存一次"))
+    ck = [
+        ("model_messages", "恢复时作为模型输入起点"),
+        ("usage · model_calls", "累计 token 与调用次数，继承预算"),
+        ("next_step", "下一步序号，跳过已完成步骤"),
+        ("activated_tools · plan_task_id", "已激活工具与计划任务引用"),
+    ]
+    for i, (t, s) in enumerate(ck):
+        b.append(card(792, rows_a[i], 660, 52, t, s, "cyan", 14, 11))
+
+    ny0 = ya + ha + 28
+    b.append(note_line(760, ny0, "终态中的 failed / cancelled / interrupted 若存在检查点，可经 run.recover 恢复",
+                       colour="#64748B", size=12.5))
+
+    yc = ny0 + 26
+    b.append(arrow_down(760, yc - 22, yc))
+    b.append(container(28, yc, 1444, block_h(1, 96, 0), "C", "恢复边界 · run.recover 做了什么", "teal",
+                       subtitle="校验 → 创建新 Run → 克隆检查点 → 从 next_step 继续"))
+    rec = [
+        ("① 校验", "status ∈ failed /\ncancelled / interrupted"),
+        ("② 读取检查点", "checkpoints 表按 run_id\n取最新状态"),
+        ("③ 创建新 Run", "recovered_from_run_id\n指向旧 Run"),
+        ("④ 克隆状态", "model_messages / usage /\nnext_step / activated_tools"),
+        ("⑤ 继续执行", "从 next_step 继续\n沿用预算与模型调用数"),
+    ]
+    rw = (1444 - 40 - 4 * 20) / 5
+    for i, (t, s) in enumerate(rec):
+        x = 48 + i * (rw + 20)
+        b.append(card(x, yc + TOP, rw, 96, t, s, "teal", 13.2, 10.6))
+        if i < len(rec) - 1:
+            b.append(arrow_right(x + rw, x + rw + 20, yc + TOP + 48))
+
+    ny = yc + block_h(1, 96, 0) + 30
+    b.append(note_line(760, ny, "不能恢复的情况：Run 未跑到任何检查点、检查点缺失、或状态不是上述三种终态",
+                       colour="#64748B", size=12.5))
+    b.append(note_line(760, ny + 26, "自动化场景：服务重启时已运行的自动化 Run 标 interrupted 不重放；尚未开始的 pending Run 恢复一次",
+                       colour="#94A3B8", size=12))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 08 plan ======
+def build_plan() -> str:
+    W, H = 1520, 630
+    b: list[str] = header(W, "计划模式与两道关口 · 模型提议，Host 决策")
+
+    ya = 56
+    b.append(container(28, ya, 600, block_h(2, 100, 10), "A", "普通模式 vs 计划模式", "blue",
+                       subtitle="差别在工具白名单与是否必须产出 pending Task"))
+    rows_a = rows(ya + TOP, 2, 100, 10)
+    rows_b = rows(ya + TOP, 3, 66, 10)
+    hb = block_h(3, 66, 10)
+    ha = block_h(2, 100, 10)
+    rows_p = [
+        ("普通模式", "全部可见工具（核心 ∪ 已激活）\n模型可写文件 / 执行命令\n直接进入执行闭环", "teal"),
+        ("计划模式", "仅 PLAN_ALLOWED_TOOLS 白名单\n只调研、不产生副作用\n必须调用 task_create 生成 pending Task", "purple"),
+    ]
+    for i, (t, s, col) in enumerate(rows_p):
+        b.append(card(48, rows_a[i], 560, 100, t, s, col, 14.5, 11.2))
+
+    b.append(container(652, ya, 820, hb, "B", "两道关口", "amber",
+                       subtitle="计划确认与工具审批，均由人工决定"))
+    gates = [
+        ("关口一 · 计划确认", "task.plan_accept / task.plan_reject\n用户确认后才把 pending Task 转 active；退回则保留记录"),
+        ("关口二 · 工具审批", "approval.required → 前端允许/拒绝\n作用域 once / run / conversation / global"),
+        ("Host 兜底", "计划模式白名单在 ToolExecutor 二次校验；\n模型未显式建任务时从回答列表行解析生成 pending Task"),
+    ]
+    for i, (t, s) in enumerate(gates):
+        b.append(card(672, rows_b[i], 780, 66, t, s, "amber", 14, 11))
+
+    yc = ya + max(ha, hb) + 28
+    b.append(arrow_down(760, ya + max(ha, hb), yc))
+    b.append(container(28, yc, 1444, block_h(1, 86, 0), "C", "计划模式一次完整流程", "purple",
+                       subtitle="计划阶段只读 → 人工确认 → 执行阶段按 Task Spec 推进"))
+    steps = [
+        ("① 用户选计划模式", "conversation.send\nmode=plan"),
+        ("② 只读调研", "白名单工具\nread_file / list_files …"),
+        ("③ 生成计划", "task_create\n步骤 + 约束 + 验收"),
+        ("④ 用户确认", "task.plan_accept\n或 plan_reject"),
+        ("⑤ 执行", "Task=active\n按步骤推进并更新"),
+    ]
+    pw = (1444 - 40 - 4 * 22) / 5
+    for i, (t, s) in enumerate(steps):
+        x = 48 + i * (pw + 22)
+        b.append(card(x, yc + TOP, pw, 86, t, s, "purple", 13.2, 10.8))
+        if i < len(steps) - 1:
+            b.append(arrow_right(x + pw, x + pw + 22, yc + TOP + 43))
+    ny = yc + block_h(1, 86, 0) + 30
+    b.append(note_line(760, ny, "Task Spec 的 goal / constraints / success_criteria 由 Agent 不可修改，用户修改走 task.spec_revise 生成新版本，Run 绑定创建时版本",
+                       colour="#64748B", size=12.5))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 09 approval ===
+def build_approval() -> str:
+    W, H = 1520, 690
+    b: list[str] = header(W, "审批与权限 · 异步等待、作用域与 HMAC 绑定")
+
+    ya = 56
+    rows_a = rows(ya + TOP, 6, 40, 8)
+    ha = block_h(6, 40, 8)
+    b.append(container(28, ya, 600, ha, "A", "哪些工具会触发审批", "rose",
+                       subtitle="写入、命令、外网、持久化与桌面操作"))
+    trig = [
+        ("写文件", "write_file"),
+        ("执行命令", "shell"),
+        ("外网请求", "http_request 的非 GET/HEAD"),
+        ("电脑操作", "computer_*（除 observe）"),
+        ("持久化工具", "memory_create/update · core_memory_* · automation_*"),
+        ("MCP 人审", "权限为 human_approval 的 MCP 工具"),
+    ]
+    for i, (t, s) in enumerate(trig):
+        b.append(card(48, rows_a[i], 560, 40, t, s, "rose", 13.2, 10.6))
+
+    b.append(container(652, ya, 820, ha, "B", "审批判定与异步等待", "amber",
+                       subtitle="permission_rules 按工具名 + 完整参数匹配"))
+    flow = [
+        ("① 规范化参数", "JSON sort_keys + 紧凑分隔符"),
+        ("② HMAC 匹配", "sha256 签名，避免持久化明文参数"),
+        ("③ 作用域选择", "run > conversation > global；同域取最新"),
+        ("④ 判定", "allow 放行 · deny 拒绝 · 无规则 → 待审批"),
+        ("⑤ 异步等待", "approval_waiters future 挂起，前端选择后唤醒"),
+        ("⑥ 写规则", "_resolve_approval 记录 once / run / conversation / global"),
+    ]
+    for i, (t, s) in enumerate(flow):
+        b.append(card(672, rows_a[i], 780, 40, t, s, "amber", 13.2, 10.6))
+
+    yc = ya + ha + 28
+    b.append(arrow_down(760, ya + ha, yc))
+    b.append(container(28, yc, 1444, block_h(1, 82, 0), "C", "审批生命周期", "teal",
+                       subtitle="等待期间 Run 挂起，不轮询、不超时丢弃"))
+    life = [
+        ("触发", "工具需要审批且无持久规则", "blue"),
+        ("挂起", "future 等待 + 广播 approval.required", "amber"),
+        ("人工选择", "允许 / 拒绝 + 作用域", "purple"),
+        ("写规则", "permission_rules 持久化", "cyan"),
+        ("唤醒 Run", "广播 approval.resolved 继续执行", "teal"),
+    ]
+    lw = (1444 - 40 - 4 * 24) / 5
+    for i, (t, s, col) in enumerate(life):
+        x = 48 + i * (lw + 24)
+        b.append(card(x, yc + TOP, lw, 82, t, s, col, 13.5, 10.8))
+        if i < len(life) - 1:
+            b.append(arrow_right(x + lw, x + lw + 24, yc + TOP + 41))
+    ny = yc + block_h(1, 82, 0) + 30
+    b.append(note_line(760, ny, "持久规则需要 OS 保护签名密钥（macOS Keychain / Windows DPAPI），否则只允许 once",
+                       colour="#64748B", size=12.5))
+    b.append(note_line(760, ny + 26, "HMAC 绑定完整参数：命令或参数改动即视为新调用，必须重新审批；旧版规则不匹配时要求人工复核",
+                       colour="#94A3B8", size=12))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 10 automation ==
+def build_automation() -> str:
+    W, H = 1520, 600
+    b: list[str] = header(W, "自动化调度 · 幂等认领与重启恢复")
+
+    ya = 56
+    b.append(container(28, ya, 1444, block_h(1, 108, 0), "A", "调度循环", "blue",
+                       subtitle="后台每秒检查到期任务；与普通 Run 共用执行循环"))
+    sched = [
+        ("① 查询到期", "status='active'\nAND next_run_at <= now"),
+        ("② 认领", "BEGIN IMMEDIATE\n事务内检查并更新"),
+        ("③ 去重", "同源未完成 Run / 同\nscheduled_for 已存在 → 跳过"),
+        ("④ 创建", "会话消息 + Run(pending)\n+ occurrence 记录"),
+        ("⑤ 推进", "计算 next_run_at\n支持 once/interval/cron"),
+    ]
+    sw = (1444 - 40 - 4 * 22) / 5
+    for i, (t, s) in enumerate(sched):
+        x = 48 + i * (sw + 22)
+        b.append(card(x, ya + TOP, sw, 108, t, s, "blue", 13.5, 10.8))
+        if i < len(sched) - 1:
+            b.append(arrow_right(x + sw, x + sw + 22, ya + TOP + 54))
+
+    yb = ya + block_h(1, 108, 0) + 28
+    b.append(arrow_down(760, ya + block_h(1, 108, 0), yb))
+    rows_t = rows(yb + TOP, 4, 40, 8)
+    hb = block_h(4, 40, 8)
+    b.append(container(28, yb, 700, hb, "B", "触发方式与去重键", "purple", subtitle="occurrence 记录每次触发"))
+    trig = [
+        ("once", "单次执行，执行后 status=completed"),
+        ("interval", "按固定间隔计算下一次 next_run_at"),
+        ("cron", "croniter 解析 + IANA 时区"),
+        ("幂等键", "trigger_id = sha256(automation_id + '\\0' + scheduled_for)"),
+    ]
+    for i, (t, s) in enumerate(trig):
+        b.append(card(48, rows_t[i], 660, 40, t, s, "purple", 13.2, 10.6))
+
+    b.append(container(756, yb, 716, hb, "C", "重启恢复语义", "teal", subtitle="不重放已开始的自动化 Run"))
+    rec = [
+        ("已运行 (running)", "标记 interrupted，不重放；可人工 run.recover"),
+        ("待开始 (pending)", "恢复执行一次"),
+        ("occurrence 已存在", "认领时直接跳过，避免重复触发"),
+        ("失败与取消", "记录在 runs 与事件中，可查看原因"),
+    ]
+    for i, (t, s) in enumerate(rec):
+        b.append(card(776, rows_t[i], 676, 40, t, s, "teal", 13.2, 10.6))
+
+    ny = yb + hb + 30
+    b.append(note_line(760, ny, "自动化触发的 Run 与普通 Run 使用同一套预算、检查点、审批与 post_run 后处理",
+                       colour="#64748B", size=12.5))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 11 post_run ====
+def build_post_run() -> str:
+    W, H = 1520, 600
+    b: list[str] = header(W, "post_run 后处理 · 记忆反思、维护与 Skill 学习")
+
+    ya = 56
+    b.append(container(28, ya, 1444, block_h(1, 72, 0), "A", "触发时机", "blue",
+                       subtitle="Run 完成后异步执行，不阻塞用户看到最终回答"))
+    trig = [
+        ("post_run_started", "事件记录开始"),
+        ("记忆反思", "should_reflect 为真才调用模型"),
+        ("记忆维护", "active > 50 条时触发"),
+        ("Skill 学习", "scan_completed_runs + learn"),
+        ("RSI after_run", "Run 读过 Skill 时进入评估队列"),
+    ]
+    tw = (1444 - 40 - 4 * 14) / 5
+    for i, (t, s) in enumerate(trig):
+        b.append(card(48 + i * (tw + 14), ya + TOP, tw, 72, t, s, "blue", 13.2, 10.8))
+
+    yb = ya + block_h(1, 72, 0) + 28
+    b.append(arrow_down(760, ya + block_h(1, 72, 0), yb))
+    rows_t = rows(yb + TOP, 4, 40, 8)
+    hb = block_h(4, 40, 8)
+    b.append(container(28, yb, 700, hb, "B", "记忆反思 · 生成候选", "amber",
+                       subtitle="反思模型抽取 memories 与 core_updates"))
+    mem = [
+        ("输入", "用户消息 + 最终回答"),
+        ("触发条件", "≥ 240 字 或 命中持久偏好关键词"),
+        ("产出", "候选记忆 + 核心记忆更新提案"),
+        ("去重", "标题+摘要 Jaccard ≥ 0.72 合并"),
+    ]
+    for i, (t, s) in enumerate(mem):
+        b.append(card(48, rows_t[i], 660, 40, t, s, "amber", 13.2, 10.6))
+
+    b.append(container(756, yb, 716, hb, "C", "Skill 学习 · 候选提炼", "purple",
+                       subtitle="只从成功且可复用的轨迹里提炼"))
+    sk = [
+        ("过滤", "≥ 2 个有效工具步骤的成功 Run"),
+        ("签名与合并", "工具名 + 参数键签名，Jaccard ≥ 0.8 合并"),
+        ("状态", "成功 1 次 observing · 2 次 ready"),
+        ("蒸馏", "可选模型生成结构化 instructions，过滤密钥/路径"),
+    ]
+    for i, (t, s) in enumerate(sk):
+        b.append(card(776, rows_t[i], 676, 40, t, s, "purple", 13.2, 10.6))
+
+    ny = yb + hb + 30
+    b.append(note_line(760, ny, "辅助模型用量单独记录：auxiliary_model_completed 事件与 run_insights 汇总，不混入主模型调用统计",
+                       colour="#64748B", size=12.5))
+    b.append(note_line(760, ny + 26, "post_run 失败只写 post_run_failed 事件，不影响已完成 Run 的状态与最终回答",
+                       colour="#94A3B8", size=12))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 12 mcp =======
+def build_mcp() -> str:
+    W, H = 1520, 600
+    b: list[str] = header(W, "MCP 接入 · 进程管理、工具发现与失败语义")
+
+    ya = 56
+    b.append(container(28, ya, 1444, block_h(1, 104, 0), "A", "MCP 进程与调用", "blue",
+                       subtitle="与 shell 共用 SandboxSupervisor 校验"))
+    m = [
+        ("① 启动", "读取 mcp.json 配置\nSandboxSupervisor.prepare_launch"),
+        ("② 握手", "initialize → initialized\ntools/list 发现工具"),
+        ("③ 调用", "tools/call\n单 in-flight · 读取循环"),
+        ("④ 刷新", "notifications/tools/\nlist_changed 异步刷新"),
+        ("⑤ 失败", "重启进程但不重发调用\n明确结果不确定"),
+    ]
+    mw = (1444 - 40 - 4 * 20) / 5
+    for i, (t, s) in enumerate(m):
+        x = 48 + i * (mw + 20)
+        b.append(card(x, ya + TOP, mw, 104, t, s, "blue", 13.5, 10.8))
+        if i < len(m) - 1:
+            b.append(arrow_right(x + mw, x + mw + 20, ya + TOP + 52))
+
+    yb = ya + block_h(1, 104, 0) + 28
+    b.append(arrow_down(760, ya + block_h(1, 104, 0), yb))
+    rows_t = rows(yb + TOP, 4, 40, 8)
+    hb = block_h(4, 40, 8)
+    b.append(container(28, yb, 700, hb, "B", "工具命名与权限", "purple", subtitle="mcp__server__tool 形式暴露"))
+    n = [
+        ("命名", "mcp__<server>__<tool>，避免与内置工具冲突"),
+        ("权限", "allowed / human_approval / forbidden"),
+        ("filesystem=host", "强制走人工审批"),
+        ("工具激活", "经 tool_catalog 激活后才对模型可见"),
+    ]
+    for i, (t, s) in enumerate(n):
+        b.append(card(48, rows_t[i], 660, 40, t, s, "purple", 13.2, 10.6))
+
+    b.append(container(756, yb, 716, hb, "C", "故障与边界", "rose", subtitle="宁可明确失败，不假装成功"))
+    f = [
+        ("调用失败", "不自动重试；返回结果不确定并提示人工确认"),
+        ("进程退出", "重启并重新握手，工具列表重新发现"),
+        ("环境变量", "只继承白名单变量 + 配置显式添加"),
+        ("网络", "可选域名白名单；非 macOS 隔离不可用则拒绝启动"),
+    ]
+    for i, (t, s) in enumerate(f):
+        b.append(card(776, rows_t[i], 676, 40, t, s, "rose", 13.2, 10.6))
+
+    ny = yb + hb + 30
+    b.append(note_line(760, ny, "MCP 与内置工具在 ToolExecutor 中走同一套检查顺序：benchmark → plan 白名单 → 可见性 → 审批 → 沙箱 → 执行",
+                       colour="#64748B", size=12.5))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 13 computer ===
+def build_computer() -> str:
+    W, H = 1520, 600
+    b: list[str] = header(W, "桌面操作 · 观察-行动循环与停滞守卫")
+
+    ya = 56
+    b.append(container(28, ya, 1444, block_h(1, 104, 0), "A", "观察 → 行动循环", "purple",
+                       subtitle="先 observe 拿 observation，再基于元素引用操作"))
+    c = [
+        ("① computer_observe", "截图 + 元素树\n生成 observation_id"),
+        ("② 选择元素", "基于元素引用定位\n不盲点坐标"),
+        ("③ 动作", "click / type / key /\nscroll / open_app …"),
+        ("④ 校验", "动作必须携带最新\nobservation_id，否则 stale"),
+        ("⑤ 再观察", "画面变化指纹\n判断是否推进"),
+    ]
+    cw = (1444 - 40 - 4 * 20) / 5
+    for i, (t, s) in enumerate(c):
+        x = 48 + i * (cw + 20)
+        b.append(card(x, ya + TOP, cw, 104, t, s, "purple", 13.2, 10.8))
+        if i < len(c) - 1:
+            b.append(arrow_right(x + cw, x + cw + 20, ya + TOP + 52))
+
+    yb = ya + block_h(1, 104, 0) + 28
+    b.append(arrow_down(760, ya + block_h(1, 104, 0), yb))
+    rows_t = rows(yb + TOP, 4, 40, 8)
+    hb = block_h(4, 40, 8)
+    b.append(container(28, yb, 700, hb, "B", "独占与安全边界", "amber",
+                       subtitle="电脑操作需要人工许可与独占租约"))
+    g = [
+        ("独占", "文件锁租约，同一时刻只允许一个会话操作电脑"),
+        ("会话校验", "session_id 防止不同会话串台"),
+        ("审批", "除 observe / open_app / focus_app 外需审批"),
+        ("平台", "仅 macOS 启用，Swift helper 经 stdio JSON 通信"),
+    ]
+    for i, (t, s) in enumerate(g):
+        b.append(card(48, rows_t[i], 660, 40, t, s, "amber", 13.2, 10.6))
+
+    b.append(container(756, yb, 716, hb, "C", "停滞守卫 · ComputerStagnationGuard", "rose",
+                       subtitle="避免无效循环耗尽预算"))
+    h = [
+        ("连续失败", "同一错误码连续 3 次 → computer_stagnation"),
+        ("画面不变", "动作后连续 3 次观察指纹相同 → 停止"),
+        ("指纹内容", "active_app + windows + elements 的结构化哈希"),
+        ("连续观察", "只观察不动作不计入停滞"),
+    ]
+    for i, (t, s) in enumerate(h):
+        b.append(card(776, rows_t[i], 676, 40, t, s, "rose", 13.2, 10.6))
+
+    ny = yb + hb + 30
+    b.append(note_line(760, ny, "观察结果作为证据保存；截图存放在数据目录 screenshots，前端运行页可查看",
+                       colour="#64748B", size=12.5))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 14 events =====
+def build_events() -> str:
+    W, H = 1520, 580
+    b: list[str] = header(W, "可观测性 · 事件、Trace 与证据")
+
+    ya = 56
+    b.append(container(28, ya, 1444, block_h(1, 100, 0), "A", "事件流 · events 表持久化", "blue",
+                       subtitle="按 Run 顺序记录，前端可回放"))
+    groups = [
+        ("运行生命周期", "agent_started · agent_completed\nagent_failed · run_recovered", "blue"),
+        ("模型与上下文", "context_prepared · model_request\nassistant_message · auxiliary_model_completed", "purple"),
+        ("工具与审批", "tool_call · tool_result\napproval_requested · approval_resolved", "amber"),
+        ("预算与后处理", "run_budget_warning / finalizing / exceeded\npost_run_started / completed / failed", "teal"),
+    ]
+    gw = (1444 - 40 - 3 * 16) / 4
+    for i, (t, s, col) in enumerate(groups):
+        b.append(card(48 + i * (gw + 16), ya + TOP, gw, 100, t, s, col, 13.5, 10.8))
+
+    yb = ya + block_h(1, 100, 0) + 28
+    b.append(arrow_down(760, ya + block_h(1, 100, 0), yb))
+    rows_t = rows(yb + TOP, 4, 40, 8)
+    hb = block_h(4, 40, 8)
+    b.append(container(28, yb, 700, hb, "B", "Trace · trace.get", "cyan", subtitle="汇总 + 事件 + 可选模型请求"))
+    tr = [
+        ("汇总", "步骤数 · 工具调用 · 用量 · 预算轨迹"),
+        ("事件", "按 sequence 返回，支持按步骤查看"),
+        ("模型请求", "include_model_requests 可看持久化输入"),
+        ("用量洞察", "run_insights 汇总主模型与辅助调用"),
+    ]
+    for i, (t, s) in enumerate(tr):
+        b.append(card(48, rows_t[i], 660, 40, t, s, "cyan", 13.2, 10.6))
+
+    b.append(container(756, yb, 716, hb, "C", "证据 · evidence 表", "teal",
+                       subtitle="工具结果原文与哈希，便于核对结论"))
+    ev = [
+        ("字段", "run_id · tool_call_id · task_step · content_sha256"),
+        ("用途", "核对最终结论依据 · evidence_search 检索"),
+        ("保留", "默认最多 10000 条，超出按时间淘汰"),
+        ("关联", "与 Run、会话、任务步骤关联"),
+    ]
+    for i, (t, s) in enumerate(ev):
+        b.append(card(776, rows_t[i], 676, 40, t, s, "teal", 13.2, 10.6))
+
+    ny = yb + hb + 30
+    b.append(note_line(760, ny, "前端「运行」页：时间线回放事件 · 查看上下文预算与压缩阶段 · 查看工具输入输出与证据哈希",
+                       colour="#64748B", size=12.5))
+    return svg_doc(W, H, b)
+
+
+# ============================================================== 15 task =======
+def build_task() -> str:
+    W, H = 1520, 580
+    b: list[str] = header(W, "任务状态 · Task Spec 版本与绑定")
+
+    ya = 56
+    b.append(container(28, ya, 1444, block_h(1, 100, 0), "A", "Task 结构", "blue",
+                       subtitle="目标、约束、验收、步骤与状态"))
+    parts = [
+        ("Task Spec", "goal · constraints · success_criteria\n由用户修改，生成新版本", "amber"),
+        ("步骤 Steps", "id · title · status\npending / in_progress / completed", "purple"),
+        ("运行态", "state · key_facts · run_ids\nspec_bindings 记录 Run 绑定版本", "teal"),
+        ("状态", "pending / active / blocked\ncompleted / cancelled", "cyan"),
+    ]
+    pw = (1444 - 40 - 3 * 16) / 4
+    for i, (t, s, col) in enumerate(parts):
+        b.append(card(48 + i * (pw + 16), ya + TOP, pw, 100, t, s, col, 13.5, 10.8))
+
+    yb = ya + block_h(1, 100, 0) + 28
+    b.append(arrow_down(760, ya + block_h(1, 100, 0), yb))
+    rows_t = rows(yb + TOP, 4, 40, 8)
+    hb = block_h(4, 40, 8)
+    b.append(container(28, yb, 700, hb, "B", "谁可以改什么", "amber", subtitle="Agent 与用户权限分离"))
+    who = [
+        ("Agent 可改", "steps 进度 · state · key_facts · title/description"),
+        ("Agent 不可改", "goal · constraints · success_criteria"),
+        ("用户修改", "task.spec_revise 生成 spec_revision +1"),
+        ("Run 绑定", "spec_bindings[run_id] = 创建时版本"),
+    ]
+    for i, (t, s) in enumerate(who):
+        b.append(card(48, rows_t[i], 660, 40, t, s, "amber", 13.2, 10.6))
+
+    b.append(container(756, yb, 716, hb, "C", "计划模式与 Task 的关系", "purple",
+                       subtitle="计划模式的产物就是一个 pending Task"))
+    plan = [
+        ("生成", "task_create 或从回答列表行解析"),
+        ("确认", "task.plan_accept → active"),
+        ("退回", "task.plan_reject → 保留记录"),
+        ("推进", "执行 Run 按步骤更新并写回"),
+    ]
+    for i, (t, s) in enumerate(plan):
+        b.append(card(776, rows_t[i], 676, 40, t, s, "purple", 13.2, 10.6))
+
+    ny = yb + hb + 30
+    b.append(note_line(760, ny, "Task Spec 版本化保证：长任务跨多个 Run 执行时，每个 Run 都能追溯当时依据的目标与验收条件",
+                       colour="#64748B", size=12.5))
     return svg_doc(W, H, b)
 
 
@@ -489,11 +1128,20 @@ def main() -> None:
         "memory-system.svg": build_memory,
         "tool-governance.svg": build_tools,
         "skill-rsi.svg": build_skills,
+        "run-state.svg": build_state,
+        "plan-mode.svg": build_plan,
+        "approval-flow.svg": build_approval,
+        "automation-flow.svg": build_automation,
+        "post-run.svg": build_post_run,
+        "mcp-flow.svg": build_mcp,
+        "computer-flow.svg": build_computer,
+        "observability.svg": build_events,
+        "task-state.svg": build_task,
     }
     for name, fn in builders.items():
         path = OUT / name
         path.write_text(fn(), encoding="utf-8")
-        print(f"wrote {path} ({path.stat().st_size} bytes)")
+        print(f"wrote {path.name} ({path.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

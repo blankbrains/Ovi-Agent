@@ -152,6 +152,11 @@
 - **自动化**：`automation.create` 支持 once/interval/cron（IANA 时区），后台循环每秒检查到期任务；认领使用 `BEGIN IMMEDIATE` 事务，以 `scheduled_for` 去重；服务重启时已运行的自动化 Run 标记 interrupted、尚未开始的 pending Run 恢复一次。自动化触发的 Run 与普通 Run 共用执行循环。
 - **桌面操作**：`computer_*` 工具先 `computer_observe` 获取 observation（截图 + 元素树），再基于元素引用点击/输入/滚动等；除 observe/open_app/focus_app 外必须携带最新 `observation_id`；电脑被文件锁租约独占，Session 校验防串台，坏情况由 `ComputerStagnationGuard` 停机。
 
+![桌面操作：观察-行动循环与停滞守卫](diagrams/computer-flow.svg)
+
+*图：桌面操作：观察 → 行动循环、独占边界与 ComputerStagnationGuard 停滞守卫*
+
+
 ---
 
 ## 五、技术栈
@@ -220,6 +225,11 @@
 - `trace.get` 返回 Trace 汇总与事件（可用 `include_model_requests` 查看持久化的模型输入）；`run_insights.py` 去重汇总主模型与辅助调用（摘要、记忆反思、记忆维护、Skill 学习）的用量。
 - 证据表`evidence` 保存工具结果原文与哈希；前端「运行」页可按步骤回放事件。
 
+![可观测性：事件流、Trace 与证据](diagrams/observability.svg)
+
+*图：可观测性：事件按 Run 持久化，Trace 汇总用量与预算，证据保存原文与哈希*
+
+
 ---
 
 ## 八、Agent Harness 设计
@@ -262,6 +272,8 @@ Plan 模式下只暴露 `PLAN_ALLOWED_TOOLS` 白名单工具（读文件、列�
 - 规则：`permission_rules` 按工具名 + 完整参数 HMAC 匹配；作用域优先级 run > conversation > global，作用域内取最新；无规则则待审批。
 - 持久规则需要 OS 保护签名密钥（macOS Keychain / Windows DPAPI），否则只允许 `once`。
 - 审批异步等待：`approval_waiters` future 挂起，前端选择允许/拒绝（及作用域），`_resolve_approval` 写规则、唤醒 Run；等待期间 Host 广播 `approval.required/resolved`，桌面端可弹独立置顶审批窗。
+
+完整判定流程见 [十三、工具治理、审批与沙箱](#十三工具治理审批与沙箱) 的审批流程图。
 
 ### 7. 工作区和子进程
 
@@ -359,9 +371,17 @@ active 超过 50 条时 `maintain` 触发：按保留分数（访问次数、更
 
 ### 10.2 记忆写入与维护
 
+![post_run 后处理：记忆反思、维护与 Skill 学习](diagrams/post-run.svg)
+
+*图：post_run 后处理：Run 完成后异步执行记忆反思、容量维护、Skill 学习与 RSI 触发*
+
 写入：`memory.create` 先建候选（带 `risk_flags` 扫描敏感信息与提示注入）；`update` 对 active/quarantined 会新建 supersedes 候选，保留版本链。审核：`memory.approve` 要求 5 项检查全为 true，并验证 source run 存在、风险标记为空；通过后旧记忆变 superseded、新记忆 active，同步 FTS/向量与 Markdown。维护：容量维护 + 每次变更同步索引，启动 `rebuild` 只索引已审核 active 记忆。
 
 ### 10.3 任务状态：目标、步骤与版本
+
+![任务状态：Task Spec 版本与绑定](diagrams/task-state.svg)
+
+*图：任务状态：Task 结构、可改字段与计划模式的 pending Task 关系*
 
 Task 结构含 `goal / constraints / success_criteria / steps / key_facts / status / spec_revision / spec_bindings / spec_history / run_ids / revision`。`task.update` 禁止修改 Spec 字段（必须用户 `revise_spec`），更新时合并步骤（按 id 或追加）。Run 开始会绑定当前 Spec 版本，后续 Run 用最新版；`task.plan_accept/reject` 对 pending 计划一次性确认。
 
@@ -389,6 +409,10 @@ Task 结构含 `goal / constraints / success_criteria / steps / key_facts / stat
 
 ### 11.3 计划模式：先计划，再执行
 
+![计划模式与两道关口](diagrams/plan-mode.svg)
+
+*图：计划模式：普通模式 vs 计划模式、两道关口与完整流程*
+
 - 只读白名单工具 + 系统指令约束；不能写工作区、不能 shell、不能创建记忆/自动化。
 - 只能创建恰好一个 pending Task（含有序步骤、约束、验收条件），等待用户确认；确认后状态变为 active，成为后续 Run 的活动任务上下文。
 
@@ -407,6 +431,10 @@ Task 结构含 `goal / constraints / success_criteria / steps / key_facts / stat
 ## 十二、Run 状态机、检查点与任务恢复
 
 ### 12.1 状态与生命周期
+
+![Run 状态机、检查点与恢复](diagrams/run-state.svg)
+
+*图：Run 状态流转、检查点字段与 run.recover 的恢复边界*
 
 ```
 pending ──▶ running ──▶ completed
@@ -454,6 +482,11 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 - 执行前校验顺序：benchmark 固定工具集 → plan 白名单 → 激活可见性 → 审批/权限规则 → 路径与参数校验 → 执行。
 - 审批规则：`permission_rules` 无规则 = 待审批；effect 为 allow/deny；作用域优先级 run > conversation > global；HMAC 匹配完整参数（JSON 规范化 + 签名密钥），旧版规则不再匹配，要求人工复核（`legacy_permission_rules_needing_review` 计数）。
 
+![审批与权限：触发、判定与生命周期](diagrams/approval-flow.svg)
+
+*图：审批与权限：触发工具、permission_rules 判定与异步等待生命周期*
+
+
 
 另外，文件与进程采用**双层边界**（见上图 E 区）。
 
@@ -475,6 +508,10 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 ## 十四、MCP 与 Skill 扩展、自进化
 
 ### 14.1 MCP 工具接入
+
+![MCP 接入：进程管理、工具发现与失败语义](diagrams/mcp-flow.svg)
+
+*图：MCP 接入：进程生命周期、工具命名权限与故障边界*
 
 
 - 配置保存在 `kv` 与数据目录 `mcp.json`；`McpProcess` 管理单个 stdio 服务器生命周期：`initialize` → `notifications/initialized` → `tools/list`；读取循环把响应按请求 ID 匹配；`notifications/tools/list_changed` 触发异步刷新。
@@ -507,6 +544,10 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 ## 十五、自动化、证据与交付物
 
 ### 15.1 自动化调度
+
+![自动化调度：幂等认领与重启恢复](diagrams/automation-flow.svg)
+
+*图：自动化调度：到期认领、去重键与重启恢复语义*
 
 - `automation.create`：kind once/interval/cron，校验参数与时区，计算 `next_run_at`；状态 active/paused/cancelled/completed。
 - 后台 `_automation_loop` 每秒查 active 且到期任务；`_claim_automation_occurrence` 在一个 `BEGIN IMMEDIATE` 事务中检查是否已有未完成的同源 Run、是否已有同 `scheduled_for` occurrence（哈希 `sha256(automation_id\0scheduled_for)` 唯一），并创建会话消息、Run、occurrence、更新下一次时间；启动 `_restore_automation_runs` 恢复 pending、标 interrupted running。
