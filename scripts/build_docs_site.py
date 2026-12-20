@@ -35,7 +35,7 @@ VERSIONS = [
         "source": DOCS / "PROJECT_GUIDE.md",
         "status": "当前实现",
         "badge": "stable",
-        "desc": "FastAPI + uvicorn + aiosqlite 后端，与现有桌面端配套，功能完整。",
+        "desc": "面向新手的超详细项目指南：FastAPI + uvicorn + aiosqlite 后端，与现有桌面端配套，功能完整；30 张架构图。",
         "external": False,
     },
     {
