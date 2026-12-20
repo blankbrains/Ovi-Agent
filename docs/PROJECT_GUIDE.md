@@ -3,6 +3,8 @@
 > 本文档面向项目介绍、技术复盘与面试讲解：先回答问题「它是什么、为什么这样设计」，再逐层拆解核心业务流程、架构与实现细节。
 >
 > 阅读顺序建议：一、二 → 六、七 → 四 → 八~十七。
+>
+> 全文配 24 张彩色分层架构图（`docs/diagrams/*.svg`，共 26 处引用），每个模块都有「整体图 + 实现细节图」；图后附文字说明与关键代码位置。
 
 ## 目录
 
@@ -48,6 +50,11 @@
 - **真实评测与工程基线**：可通过一次性 Docker 容器跑 SWE-bench Verified / FeatureBench，且评测模式下强制锁定本地仓库工具；93 个后端用例、14 个前端用例、ruff/typecheck/compileall 全绿。
 
 一句话：**一个把「模型之外的一切」做扎实的 Agent Harness——让 Agent 能长跑、可恢复、可审计、且能从经验中学习。**
+
+![Ovi-Agent 整体架构](diagrams/architecture-overview.svg)
+
+*图：Ovi-Agent 整体架构：桌面端 / Host / 执行内核 / Harness 治理层 / 存储 / 外部资源*
+
 
 ### 1.2 项目亮点
 
@@ -171,6 +178,11 @@
 | 测试/质量 | pytest + pytest-asyncio、ruff、compileall；Vitest、tsc；`vite build` |
 | 部署 | Dockerfile 多阶段构建、docker compose、命名卷、健康检查；Dockerfile.rsi 供 RSI 评估容器使用 |
 
+![桌面端工作台：八个视图与事件驱动刷新](diagrams/desktop-ui.svg)
+
+*图：桌面端工作台：八个视图、事件驱动的缓存失效与交互状态*
+
+
 ---
 
 ## 六、系统架构
@@ -203,6 +215,13 @@
 ### 3. 模型工具调用
 
 模型返回 `tool_calls` 后按顺序逐个执行；每个调用产生 `tool_call` / `tool_result` 事件、写入会话与持久事件，并按 `tool_call_id` 回填模型消息。多调用同轮时不会并行执行，保证顺序一致。
+
+前后端通信与 RPC 细节：
+
+![前后端通信：WebSocket 上的 JSON-RPC 2.0](diagrams/rpc-protocol.svg)
+
+*图：前后端通信：一次 rpc.call 的生命周期、两类消息、断线与重连*
+
 
 ### 4. 长任务逐轮整理上下文
 
@@ -257,9 +276,21 @@
 
 `ModelClient` 支持：OpenAI Chat Completions（流式 SSE，兼容 Qwen/DeepSeek 的 `reasoning_content` 与缓存字段）、OpenAI Responses API（`api_style=responses`）、Anthropic Messages（含 thinking delta 与缓存 token 统计）。配置支持 `openai / qwen / deepseek / anthropic`，角色模型（reflection / maintenance / summary / skill_learning）可继承主模型或单独配置；`model_settings.test` 验证时不会把已保存密钥发给自定义端点。
 
+![模型客户端：三种协议、角色模型与流式用量](diagrams/model-client.svg)
+
+*图：模型客户端：三种协议、角色模型配置与流式解析及用量记录*
+
+
 ### 4. 工具不是模型「说调用就调用」
 
 执行前按顺序检查：benchmark 限制 → plan 白名单 → `tool_catalog` 激活与可见性 → 审批/权限规则 → 参数解析与沙箱路径解析 → 执行。未激活工具会得到 `Tool X is not active; call tool_catalog first`；未通过审批返回 `Denied by user`。
+
+tool_catalog 的激活流程与可见性规则：
+
+![工具激活：tool_catalog 与按需可见工具](diagrams/tool-catalog.svg)
+
+*图：工具激活：tool_catalog 激活流程、模型可见工具与边界约束*
+
 
 
 ### 5. 计划模式
@@ -332,6 +363,13 @@ MCP 子进程走同一沙箱校验；`McpManager` 维护每进程单一 in-fligh
 
 *图：上下文治理：系统提示层、分层压缩、预算计算与观测*
 
+压缩决策与具体阈值：
+
+![上下文压缩：四道闸门与阈值](diagrams/compression-pipeline.svg)
+
+*图：上下文压缩：四道闸门、具体阈值与不变量*
+
+
 ### 5. 为什么每一步都要重新检查
 
 工具结果会累积、单轮就可能超预算；恢复时历史与用量已变化；模型/步骤各自有预算，因此每步请求前和响应后都检查，不能只在开头检查一次。
@@ -368,6 +406,13 @@ active 超过 50 条时 `maintain` 触发：按保留分数（访问次数、更
 ![记忆体系与候选审核生命周期](diagrams/memory-system.svg)
 
 *图：记忆体系：四层记忆、检索融合与候选审核生命周期*
+
+记忆存储的持久化与索引一致性：
+
+![记忆存储：Markdown 持久源与 SQLite 投影](diagrams/memory-storage.svg)
+
+*图：记忆存储：Markdown 持久源、SQLite 投影、写入一致性与重建降级*
+
 
 ### 10.2 记忆写入与维护
 
@@ -496,6 +541,11 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 - **进程**：`shell` 用 `shlex` 分成 argv（不经 shell 解释，benchmark 容器除外）；环境变量白名单；超时杀进程；需要隔离时 macOS Seatbelt（deny default + 允许必要路径与网络）；非 macOS 拒绝需隔离进程。
 - **网络**：`http_request` 解析主机 IP 拒绝私网/回环/保留地址，并在重定向时复检目标；`web_search` 通过 DuckDuckGo 无密钥检索并可选 Tavily（失败回退）；MCP 可配置 `filesystem/network` 策略与域名白名单参数（不支持的参数直接拒绝）。
 
+![安全纵深：审批、沙箱、密钥与内容治理](diagrams/security-layers.svg)
+
+*图：安全纵深：审批门、沙箱、密钥与内容治理四层及 Seatbelt 要点*
+
+
 ### 13.3 Prompt Injection 的处理原则
 
 - 外部文本（工具结果、网页、记忆、Wiki、Skill 内容）一律视为数据而非指令；系统提示与工具结果在上下文中显式分隔。
@@ -539,6 +589,11 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 
 *图：Skill 自进化：候选提炼 → 人工审核 → RSI 受控评测 → 发布与回滚*
 
+![RSI 评估引擎：fixture / runtime / docker](diagrams/rsi-engines.svg)
+
+*图：RSI 评估引擎：三档执行引擎、数据集重建与评测流水线*
+
+
 ---
 
 ## 十五、自动化、证据与交付物
@@ -553,6 +608,11 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 - 后台 `_automation_loop` 每秒查 active 且到期任务；`_claim_automation_occurrence` 在一个 `BEGIN IMMEDIATE` 事务中检查是否已有未完成的同源 Run、是否已有同 `scheduled_for` occurrence（哈希 `sha256(automation_id\0scheduled_for)` 唯一），并创建会话消息、Run、occurrence、更新下一次时间；启动 `_restore_automation_runs` 恢复 pending、标 interrupted running。
 - 事件与证据：工具结果写入 `evidence`（含 `content_sha256`，上限 10000 条滚动）；Trace `trace.get` 统计用量、预算与事件；前端运行页按模型/工具/审批/上下文/后台分类展示。
 - 交付物：`publish_file` / `artifact_publish` 发布文件或 http(s) URL 交付物；`artifacts` 表记录元数据与哈希，文件存放在数据目录 artifacts；API `/artifacts/{id}/content` 下载（仅本地/容器入口校验），广播 `artifact.created`。
+
+![部署与评测：本地开发、Compose 与一次性容器](diagrams/deployment.svg)
+
+*图：部署与评测：四种运行形态、基准容器细节与运行目录*
+
 
 ---
 
@@ -635,6 +695,41 @@ A：WebSocket 上 JSON-RPC 2.0；前端 `rpc.ts` 维护请求 ID 与 pending、�
 
 **Q14：这个项目有哪些可扩展点？**
 A：新增工具或 MCP；新增记忆/Wiki 来源类型；扩展 RSI 执行引擎（fixture/runtime/docker）；新增模型协议；扩展审批策略与作用域；扩展桌面端视图；后续可加多 Agent 编排与任务图。
+
+---
+
+---
+
+## 附录：架构图索引
+
+所有图均为程序化生成的 SVG（`docs/diagrams/build_diagrams.py`），风格为「彩色分层容器 + 白色卡片 + 少量箭头」。
+
+| 图 | 内容 | 文档位置 |
+|---|---|---|
+| `architecture-overview.svg` | 整体架构（六层） | 一、六 |
+| `run-loop.svg` | 一次 Run 的执行闭环与守卫 | 4.1、7.2 |
+| `desktop-ui.svg` | 桌面端八视图与事件刷新 | 五 |
+| `rpc-protocol.svg` | WebSocket + JSON-RPC 生命周期 | 7.3 |
+| `model-client.svg` | 三种协议、角色模型、流式用量 | 八.3 |
+| `context-governance.svg` | 上下文治理总览 | 九.4 |
+| `compression-pipeline.svg` | 压缩四道闸门与阈值 | 九.4 |
+| `memory-system.svg` | 四层记忆与候选生命周期 | 十 |
+| `memory-storage.svg` | Markdown / SQLite 双存储 | 十 |
+| `post-run.svg` | post_run 反思、维护、Skill 学习 | 十.2 |
+| `task-state.svg` | Task Spec 版本与绑定 | 十.3 |
+| `plan-mode.svg` | 计划模式与两道关口 | 11.3 |
+| `run-state.svg` | 状态机、检查点与恢复 | 12.1 |
+| `tool-governance.svg` | 三层工具、检查顺序、双层边界 | 十三 |
+| `tool-catalog.svg` | tool_catalog 激活流程 | 八.4 |
+| `approval-flow.svg` | 审批判定与生命周期 | 十三.1 |
+| `security-layers.svg` | 安全纵深四层 | 十三.2 |
+| `mcp-flow.svg` | MCP 进程、命名权限、故障边界 | 14.1 |
+| `skill-rsi.svg` | Skill 自进化 RSI 闭环 | 14.3 |
+| `rsi-engines.svg` | fixture / runtime / docker 引擎 | 14.3 |
+| `automation-flow.svg` | 调度循环与重启恢复 | 15.1 |
+| `deployment.svg` | 部署形态与基准容器 | 十五 |
+| `computer-flow.svg` | 观察-行动循环与停滞守卫 | 4.4 |
+| `observability.svg` | 事件流、Trace 与证据 | 7.7 |
 
 ---
 
