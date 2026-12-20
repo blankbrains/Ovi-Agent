@@ -1331,53 +1331,154 @@ def build_tool_catalog() -> str:
 
 
 # ============================================================== 20 compression ==
+def metric_card(x: float, y: float, w: float, h: float, num: str, title: str, threshold: str,
+                lines: list[str], colour: str, *, body_size: float = 10.6) -> str:
+    """White card with a tinted threshold pill band on top, numbered badge, title and bullet lines."""
+    _, _, border, accent, tint, _ = PALETTE[colour]
+    parts = [
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="#FFFFFF" stroke="#E6ECF5" stroke-width="1.2" filter="url(#shadowCard)"/>',
+        f'<rect x="{x + 12}" y="{y + 12}" width="{w - 24}" height="26" rx="13" fill="{tint}" stroke="{border}" stroke-width="1"/>',
+        f'<text x="{x + w / 2}" y="{y + 29}" font-size="10.6" font-weight="700" fill="{accent}" text-anchor="middle">{esc(ellipsis("阈值  " + threshold, 10.6, w - 40))}</text>',
+        f'<circle cx="{x + 25}" cy="{y + 61}" r="11" fill="{accent}"/>',
+        f'<text x="{x + 25}" y="{y + 65}" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">{esc(num)}</text>',
+        f'<text x="{x + 43}" y="{y + 66}" font-size="14" font-weight="700" fill="#1F2937">{esc(ellipsis(title, 14, w - 56))}</text>',
+    ]
+    sy = y + 88
+    line_h = body_size + 4.4
+    max_lines = max(1, int((y + h - 8 - sy) // line_h) + 1)
+    out_lines: list[str] = []
+    for raw in lines:
+        wrapped = wrap("· " + raw, body_size, w - 30)
+        for idx, piece in enumerate(wrapped):
+            out_lines.append(piece if idx == 0 else "  " + piece)
+    for i, line in enumerate(out_lines[:max_lines]):
+        parts.append(
+            f'<text x="{x + 16}" y="{sy + i * line_h:.1f}" font-size="{body_size}" fill="#64748B">{esc(line)}</text>'
+        )
+    return "\n".join(parts)
+
+
+def formula_box(x: float, y: float, w: float, h: float, title: str, sub: str, colour: str) -> str:
+    _, _, border, accent, tint, _ = PALETTE[colour]
+    parts = [
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{tint}" stroke="{border}" stroke-width="1.2"/>',
+        f'<text x="{x + w / 2}" y="{y + 19}" font-size="12.2" font-weight="700" fill="{accent}" text-anchor="middle">{esc(title)}</text>',
+    ]
+    if sub:
+        parts.append(
+            f'<text x="{x + w / 2}" y="{y + 36}" font-size="10.2" fill="#5B6B82" text-anchor="middle">{esc(ellipsis(sub, 10.2, w - 16))}</text>'
+        )
+    return "\n".join(parts)
+
+
 def build_compression() -> str:
-    W, H = 1520, 600
-    b: list[str] = header(W, "上下文压缩 · 四道闸门与阈值")
+    W, H = 1520, 1030
+    b: list[str] = header(W, "上下文压缩 · 四道闸门（阈值与不变量）")
 
+    # ---- A: 预算推导链 ------------------------------------------------------
     ya = 56
-    b.append(container(28, ya, 1444, block_h(1, 110, 0), "A", "压缩决策顺序", "blue",
-                       subtitle="每步调用 prepare_step 都重算；任一闸门通过即停止后续压缩"))
+    chain_h = TOP + 46 + 16
+    b.append(container(28, ya, 1444, chain_h, "0", "预算推导链 · 先算阈值再决定压缩", "cyan",
+                       subtitle="window → max_input → working_input → available → per_tool_chars"))
+    chain = [
+        ("window", "qwen 131072 · claude 200000 · 默认 64000"),
+        ("max_input", "max(8192, min(window-8192, 0.78·window))"),
+        ("working_input", "max(4096, int(max_input * 0.86))"),
+        ("available", "step 路径：working_input − tool_schema_tokens"),
+        ("per_tool_chars", "min(16000, max(1000, int(available·0.4)·3))"),
+    ]
+    bw = (1444 - 40 - 4 * 22) / 5
+    for i, (t, s) in enumerate(chain):
+        x = 48 + i * (bw + 22)
+        b.append(formula_box(x, ya + TOP, bw, 46, t, s, "cyan"))
+        if i < len(chain) - 1:
+            b.append(arrow_right(x + bw, x + bw + 22, ya + TOP + 23, "#B6C4D8"))
+
+    # ---- B: 四道闸门 --------------------------------------------------------
+    yb = ya + chain_h + 24
+    gate_h = 172
+    b.append(container(28, yb, 1444, TOP + gate_h + 16, "A", "四道闸门 · 按顺序执行，通过即停止后续压缩", "blue",
+                       subtitle="每步模型请求前都会调用 prepare_step 重算；prepare 为会话首轮组装"))
+
     gates = [
-        ("① 估算", "system + 工具声明 + 历史\n≤ working_input？\n是 → 原样发送", "teal"),
-        ("② 工具结果截断", "单条 tool 结果 > per_tool_chars\n保留首尾各一半\n插入 compacted 标记", "blue"),
-        ("③ 滚动摘要", "仍超 → 保留近期约\navailable/2，摘要旧前缀\n写 kv 并校验", "purple"),
-        ("④ 丢弃最早轮次", "仍超 → 以 user 为边界\n删除最早消息\n不拆散 tool_call 对", "amber"),
-        ("⑤ 校验上限", "> max_input 抛错\n绝不静默超窗", "rose"),
+        ("1", "工具结果截断", "len(tool 结果) > per_tool_chars", [
+            "保留首尾各 limit//2 字符",
+            "插入 [tool output compacted: N characters]",
+            "只改模型视图，原始消息与证据不变",
+            "触发后 stage = tool_results",
+        ], "blue"),
+        ("2", "滚动摘要旧前缀", "count > available（首轮 working_input）", [
+            "保留近期 max(1024, available // 2)",
+            "对旧前缀做摘要；失败或校验不过 → 回退截取",
+            "source > 24000 → 首尾各 12000 再摘要",
+            "写入 kv 与系统提示 Run context summary",
+            "触发后 stage = step_summary",
+        ], "purple"),
+        ("3", "丢弃最早轮次", "while count > working_input（仅 prepare）", [
+            "以 user 轮次为边界删除最早消息",
+            "绝不拆散 assistant tool_call 与 tool 结果",
+            "至少保留 system + 最近一轮",
+            "prepare 路径的 stage = summary_then_history",
+        ], "amber"),
+        ("4", "上限校验", "total > max_input → ValueError", [
+            "total = 估算(messages) + tool_schema_tokens",
+            "抛错：prepared / step context exceeds input budget",
+            "绝不静默超窗；Run 以失败结束",
+            "通过后才发送模型请求",
+        ], "rose"),
     ]
-    cw = (1444 - 40 - 4 * 20) / 5
-    for i, (t, s, col) in enumerate(gates):
-        x = 48 + i * (cw + 20)
-        b.append(card(x, ya + TOP, cw, 110, t, s, col, 13.5, 10.8))
+    gw = (1444 - 40 - 3 * 16) / 4
+    for i, (num, title, thr, lines, col) in enumerate(gates):
+        x = 48 + i * (gw + 16)
+        b.append(metric_card(x, yb + TOP, gw, gate_h, num, title, thr, lines, col))
         if i < len(gates) - 1:
-            b.append(arrow_right(x + cw, x + cw + 20, ya + TOP + 55))
+            b.append(arrow_right(x + gw, x + gw + 16, yb + TOP + 86, "#B6C4D8"))
 
-    yb = ya + block_h(1, 110, 0) + 28
-    rows_b = rows(yb + TOP, 4, 40, 8)
-    hb = block_h(4, 40, 8)
-    b.append(container(28, yb, 700, hb, "B", "具体阈值", "cyan", subtitle="来自 context.py 的实现常量"))
-    th = [
-        ("per_tool_chars", "min(16000, max(1000, int(available*0.4)*3))"),
-        ("近期保留", "max(1024, available // 2)；prepare 首轮为 working // 2"),
-        ("摘要校验", "非空 · 长度 ≤ 24000 · 与来源有词项重叠"),
-        ("回退摘要", "模型失败或校验不过 → 截取源文本（首尾各 6k，总 ≤18k）"),
+    # ---- C: 阈值与公式 ------------------------------------------------------
+    yc = yb + TOP + gate_h + 16 + 24
+    table_rows = [
+        ("上下文窗口 window", "qwen 131072 · claude 200000 · gpt-4.1/gpt-5 128000 · deepseek 64000（默认 64000）"),
+        ("输入上限 max_input", "max(8192, min(window - 8192, int(window * 0.78)))；为输出与估算误差留余量"),
+        ("工作预算 working_input", "max(4096, int(max_input * 0.86))；step 路径再扣 tool_schema_tokens"),
+        ("工具结果 per_tool_chars", "step：min(16000, max(1000, int(available * 0.4) * 3))"),
+        ("首轮 prepare 口径", "tool_result_budget = max(2048, working * 0.25)；per_tool = min(16000, max(4000, budget * 3))"),
+        ("近期保留 keep", "step：max(1024, available // 2)；prepare：max(4096, working_input // 2)"),
+        ("摘要长度与校验", "非空 · ≤24000 字符 · 与来源共享 ≥2 字符词项；失败回退：前缀 + 首尾各 6000（≤18000）"),
+        ("摘要回写与截断", "step 取尾部 min(12000, max(1000, available * 2)) 字符；prepare 写 kv conversation_summary:{id}"),
     ]
-    for i, (t, s) in enumerate(th):
-        b.append(card(48, rows_b[i], 660, 40, t, s, "cyan", 13.2, 10.6))
+    tb_h = 46
+    tb_gap = 8
+    table_h = block_h(len(table_rows), tb_h, tb_gap)
+    b.append(container(28, yc, 760, table_h, "B", "阈值与公式 · context.py", "teal",
+                       subtitle="全部为源码中的实际常量与表达式"))
+    rows_t = rows(yc + TOP, len(table_rows), tb_h, tb_gap)
+    for i, (t, s2) in enumerate(table_rows):
+        b.append(card(48, rows_t[i], 720, tb_h, t, s2, "teal", 13.0, 10.2))
 
-    b.append(container(756, yb, 716, hb, "C", "不变量", "purple", subtitle="压缩只影响模型视图"))
+    # ---- D: 不变量 ----------------------------------------------------------
     inv = [
-        ("配对完整", "assistant tool_call 与其 tool 结果永不拆散"),
-        ("原文不改", "历史消息与证据保持原文，仅展示压缩视图"),
-        ("摘要持久", "摘要写入 kv（conversation_summary / Run context summary）"),
-        ("每步记账", "context_prepared 记录阶段、预算、前后工具 token"),
+        ("原文不改写", "历史消息与 evidence 保持原文；每步只构造 normalized 视图用于本次模型请求"),
+        ("配对不拆散", "assistant tool_call 与对应 tool 结果永远成对：_suffix_start 跳过开头 role=tool；_drop_first_round 按 user 边界删"),
+        ("摘要必须先校验", "非空 · ≤24000 字符 · 与来源有词项重叠；任一不满足即回退到截取式摘要，不写空摘要"),
+        ("超上限即报错", "total > max_input 抛 ValueError（prepare 与 prepare_step 两条路径一致），绝不静默截断"),
+        ("每步可观测", "context_prepared 记录 compaction_stage、预算分项、前后工具 token、dropped_messages"),
+        ("阶段单调", "none → tool_results → step_summary；prepare 首轮为 none → summary_then_history"),
     ]
-    for i, (t, s) in enumerate(inv):
-        b.append(card(776, rows_b[i], 676, 40, t, s, "purple", 13.2, 10.6))
+    iv_h = 64
+    iv_gap = 8
+    iv_block = block_h(len(inv), iv_h, iv_gap)
+    b.append(container(812, yc, 660, iv_block, "C", "不变量 · 压缩不得破坏的东西", "purple",
+                       subtitle="每组都有对应测试与事件字段可核对"))
+    rows_i = rows(yc + TOP, len(inv), iv_h, iv_gap)
+    for i, (t, s2) in enumerate(inv):
+        b.append(card(832, rows_i[i], 620, iv_h, t, s2, "purple", 13.0, 10.2))
 
-    ny = yb + hb + 32
-    b.append(note_line(760, ny, "compaction_stage：none（未压缩）→ tool_results（仅截断）→ step_summary（摘要旧前缀）；前端运行页直接展示该阶段与分项 token",
-                       colour="#64748B", size=12.5))
+    # ---- bottom notes -------------------------------------------------------
+    bottom = max(table_h, iv_block) + yc
+    b.append(note_line(760, bottom + 30, "Token 估算：count_text = max(1, ASCII//4 + 非ASCII + 4)；每条消息 +6 + reasoning + tool_calls JSON；整组 +8（仅估算，不替代真实 usage）",
+                       colour="#64748B", size=12.2))
+    b.append(note_line(760, bottom + 56, "两条入口：prepare（会话首轮，可 _drop_first_round）｜ prepare_step（每步模型调用，available = working_input − tool_schema_tokens，不做丢弃轮次）",
+                       colour="#94A3B8", size=11.8))
     return svg_doc(W, H, b)
 
 
