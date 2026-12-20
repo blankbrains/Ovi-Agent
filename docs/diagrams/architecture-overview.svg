@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1010" viewBox="0 0 1500 1010" font-family="'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+<rect width="1500" height="1010" fill="#FFFFFF"/>
+<circle cx="28" cy="30" r="5" fill="#2F80ED"/>
+<text x="38" y="34" font-size="12" fill="#475569">桌面端 / 接入</text>
+<circle cx="124.64" cy="30" r="5" fill="#12B76A"/>
+<text x="134.64" y="34" font-size="12" fill="#475569">Host 编排</text>
+<circle cx="202.32" cy="30" r="5" fill="#7A5AF8"/>
+<text x="212.32" y="34" font-size="12" fill="#475569">执行内核</text>
+<circle cx="272.32" cy="30" r="5" fill="#F79009"/>
+<text x="282.32" y="34" font-size="12" fill="#475569">Harness 治理</text>
+<circle cx="370.88" cy="30" r="5" fill="#0BA5EC"/>
+<text x="380.88" y="34" font-size="12" fill="#475569">存储与状态</text>
+<circle cx="452.88" cy="30" r="5" fill="#F04438"/>
+<text x="462.88" y="34" font-size="12" fill="#475569">外部与评测</text>
+<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">Ovi-Agent · 整体架构</text>
+<rect x="28" y="56" width="1444" height="128" rx="14" fill="#F4F8FF" stroke="#B9D3F7" stroke-width="1.6"/>
+<circle cx="54" cy="80" r="12" fill="#1F6FEB"/>
+<text x="54" y="84.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">01</text>
+<text x="74" y="85" font-size="14" font-weight="700" fill="#1F6FEB">桌面端 · Electron + React</text>
+<rect x="46.0" y="98" width="340.0" height="70" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46.0" y="105" width="4" height="56" rx="2" fill="#1F6FEB"/>
+<text x="60.0" y="118.0" font-size="14.5" font-weight="700" fill="#1F2937">💬 对话工作台</text>
+<text x="60.0" y="136.5" font-size="11.5" fill="#64748B">流式回答 · 计划确认 · 多会话</text>
+<rect x="402.0" y="98" width="340.0" height="70" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="402.0" y="105" width="4" height="56" rx="2" fill="#1F6FEB"/>
+<text x="416.0" y="118.0" font-size="14.5" font-weight="700" fill="#1F2937">📊 运行 Trace</text>
+<text x="416.0" y="136.5" font-size="11.5" fill="#64748B">事件回放 · 用量 · 预算</text>
+<rect x="758.0" y="98" width="340.0" height="70" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="758.0" y="105" width="4" height="56" rx="2" fill="#1F6FEB"/>
+<text x="772.0" y="118.0" font-size="14.5" font-weight="700" fill="#1F2937">🧠 记忆与知识治理</text>
+<text x="772.0" y="136.5" font-size="11.5" fill="#64748B">候选审核 · Wiki · Skill 实验</text>
+<rect x="1114.0" y="98" width="340.0" height="70" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1114.0" y="105" width="4" height="56" rx="2" fill="#1F6FEB"/>
+<text x="1128.0" y="118.0" font-size="14.5" font-weight="700" fill="#1F2937">🔐 审批 / 自动化 / 交付物 / 电脑</text>
+<text x="1128.0" y="136.5" font-size="11.5" fill="#64748B">独立置顶审批窗 · 8 个视图</text>
+<line x1="750" y1="184" x2="750" y2="207" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="745,206 755,206 750,214" fill="#94A3B8"/>
+<rect x="28" y="214" width="1444" height="122" rx="14" fill="#F0FBF6" stroke="#A9E0C8" stroke-width="1.6"/>
+<circle cx="54" cy="238" r="12" fill="#0F9D6E"/>
+<text x="54" y="242.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">02</text>
+<text x="74" y="243" font-size="14" font-weight="700" fill="#0F9D6E">Python Host · FastAPI · 127.0.0.1:8765</text>
+<rect x="46.0" y="252" width="340.0" height="66" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46.0" y="259" width="4" height="52" rx="2" fill="#0F9D6E"/>
+<text x="60.0" y="272.0" font-size="14.5" font-weight="700" fill="#1F2937">server.py</text>
+<text x="60.0" y="290.5" font-size="11.5" fill="#64748B">HTTP 端点 · WebSocket /rpc Hub · 生命周期</text>
+<rect x="402.0" y="252" width="340.0" height="66" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="402.0" y="259" width="4" height="52" rx="2" fill="#0F9D6E"/>
+<text x="416.0" y="272.0" font-size="14.5" font-weight="700" fill="#1F2937">application.py</text>
+<text x="416.0" y="290.5" font-size="11.5" fill="#64748B">70+ RPC · _execute_run · 审批编排 · 自动化</text>
+<rect x="758.0" y="252" width="340.0" height="66" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="758.0" y="259" width="4" height="52" rx="2" fill="#0F9D6E"/>
+<text x="772.0" y="272.0" font-size="14.5" font-weight="700" fill="#1F2937">JSON-RPC 2.0</text>
+<text x="772.0" y="290.5" font-size="11.5" fill="#64748B">请求/响应 + 服务端事件广播</text>
+<rect x="1114.0" y="252" width="340.0" height="66" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1114.0" y="259" width="4" height="52" rx="2" fill="#0F9D6E"/>
+<text x="1128.0" y="272.0" font-size="14.5" font-weight="700" fill="#1F2937">本地鉴权与边界</text>
+<text x="1128.0" y="290.5" font-size="11.5" fill="#64748B">仅 loopback · 可信 Host 校验 · artifact 下载</text>
+<line x1="750" y1="336" x2="750" y2="359" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="745,358 755,358 750,366" fill="#94A3B8"/>
+<rect x="28" y="366" width="706" height="300" rx="14" fill="#F8F5FF" stroke="#CFC1F5" stroke-width="1.6"/>
+<circle cx="54" cy="390" r="12" fill="#6D4AE0"/>
+<text x="54" y="394.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">03</text>
+<text x="74" y="395" font-size="14" font-weight="700" fill="#6D4AE0">执行内核 · Agent Runtime / Loop</text>
+<rect x="750" y="366" width="722" height="300" rx="14" fill="#FFFAF0" stroke="#F3D5A5" stroke-width="1.6"/>
+<circle cx="776" cy="390" r="12" fill="#D97A0B"/>
+<text x="776" y="394.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">04</text>
+<text x="796" y="395" font-size="14" font-weight="700" fill="#D97A0B">Harness 治理层 · 可插拔策略</text>
+<rect x="46" y="402" width="670" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="409" width="4" height="28" rx="2" fill="#6D4AE0"/>
+<text x="60" y="422.0" font-size="13.5" font-weight="700" fill="#1F2937">agent.py · ModelClient</text>
+<text x="60" y="439.5" font-size="10.8" fill="#64748B">OpenAI Chat / Responses · Anthropic Messages</text>
+<rect x="46" y="452" width="670" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="459" width="4" height="28" rx="2" fill="#6D4AE0"/>
+<text x="60" y="472.0" font-size="13.5" font-weight="700" fill="#1F2937">ToolExecutor</text>
+<text x="60" y="489.5" font-size="10.8" fill="#64748B">工具可见性 · plan 白名单 · 审批 · 沙箱路径</text>
+<rect x="46" y="502" width="670" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="509" width="4" height="28" rx="2" fill="#6D4AE0"/>
+<text x="60" y="522.0" font-size="13.5" font-weight="700" fill="#1F2937">context.py · ContextManager</text>
+<text x="60" y="539.5" font-size="10.8" fill="#64748B">token 估算 · 裁剪 · 滚动摘要</text>
+<rect x="46" y="552" width="670" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="559" width="4" height="28" rx="2" fill="#6D4AE0"/>
+<text x="60" y="572.0" font-size="13.5" font-weight="700" fill="#1F2937">runtime_policy.py</text>
+<text x="60" y="589.5" font-size="10.8" fill="#64748B">三级预算（80k/100k/120k）· 重复调用守卫</text>
+<rect x="46" y="602" width="670" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="609" width="4" height="28" rx="2" fill="#6D4AE0"/>
+<text x="60" y="622.0" font-size="13.5" font-weight="700" fill="#1F2937">computer_guard.py</text>
+<text x="60" y="639.5" font-size="10.8" fill="#64748B">电脑操作停滞守卫 · 3 次失败/画面不变</text>
+<rect x="768" y="402" width="686" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="409" width="4" height="28" rx="2" fill="#D97A0B"/>
+<text x="782" y="422.0" font-size="13.5" font-weight="700" fill="#1F2937">permissions.py</text>
+<text x="782" y="439.5" font-size="10.8" fill="#64748B">作用域 run&gt;conversation&gt;global · HMAC 参数绑定</text>
+<rect x="768" y="452" width="686" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="459" width="4" height="28" rx="2" fill="#D97A0B"/>
+<text x="782" y="472.0" font-size="13.5" font-weight="700" fill="#1F2937">sandbox.py · SandboxSupervisor</text>
+<text x="782" y="489.5" font-size="10.8" fill="#64748B">Seatbelt · 环境变量白名单 · 拒绝降级</text>
+<rect x="768" y="502" width="686" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="509" width="4" height="28" rx="2" fill="#D97A0B"/>
+<text x="782" y="522.0" font-size="13.5" font-weight="700" fill="#1F2937">checkpoint.py</text>
+<text x="782" y="539.5" font-size="10.8" fill="#64748B">模型输入边界 · 步骤边界 · 恢复克隆</text>
+<rect x="768" y="552" width="686" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="559" width="4" height="28" rx="2" fill="#D97A0B"/>
+<text x="782" y="572.0" font-size="13.5" font-weight="700" fill="#1F2937">evidence.py</text>
+<text x="782" y="589.5" font-size="10.8" fill="#64748B">工具结果原文 · content_sha256</text>
+<rect x="768" y="602" width="686" height="42" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="609" width="4" height="28" rx="2" fill="#D97A0B"/>
+<text x="782" y="622.0" font-size="13.5" font-weight="700" fill="#1F2937">mcp.py · McpManager</text>
+<text x="782" y="639.5" font-size="10.8" fill="#64748B">stdio 子进程 · 单 in-flight · 失败不重发</text>
+<line x1="380" y1="666" x2="380" y2="689" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="375,688 385,688 380,696" fill="#94A3B8"/>
+<line x1="1110" y1="666" x2="1110" y2="689" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="1105,688 1115,688 1110,696" fill="#94A3B8"/>
+<rect x="28" y="696" width="706" height="180" rx="14" fill="#F0FAFD" stroke="#A9DBEA" stroke-width="1.6"/>
+<circle cx="54" cy="720" r="12" fill="#0B8DB3"/>
+<text x="54" y="724.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">05</text>
+<text x="74" y="725" font-size="14" font-weight="700" fill="#0B8DB3">状态与存储</text>
+<rect x="46" y="732" width="670" height="40" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="739" width="4" height="26" rx="2" fill="#0B8DB3"/>
+<text x="60" y="752.0" font-size="13.5" font-weight="700" fill="#1F2937">SQLite WAL</text>
+<text x="60" y="769.5" font-size="10.8" fill="#64748B">会话 · Run · 事件 · 检查点 · 证据 · 权限规则</text>
+<rect x="46" y="778" width="670" height="40" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="785" width="4" height="26" rx="2" fill="#0B8DB3"/>
+<text x="60" y="798.0" font-size="13.5" font-weight="700" fill="#1F2937">Markdown 持久化</text>
+<text x="60" y="815.5" font-size="10.8" fill="#64748B">memory/*.md · CORE.md · 可重建 SQLite 投影</text>
+<rect x="46" y="824" width="670" height="40" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="831" width="4" height="26" rx="2" fill="#0B8DB3"/>
+<text x="60" y="844.0" font-size="13.5" font-weight="700" fill="#1F2937">数据目录</text>
+<text x="60" y="861.5" font-size="10.8" fill="#64748B">artifacts · screenshots · skills · settings</text>
+<rect x="750" y="696" width="722" height="180" rx="14" fill="#FFF5F5" stroke="#F3BFC1" stroke-width="1.6"/>
+<circle cx="776" cy="720" r="12" fill="#D64550"/>
+<text x="776" y="724.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">06</text>
+<text x="796" y="725" font-size="14" font-weight="700" fill="#D64550">模型与外部资源</text>
+<rect x="768" y="732" width="686" height="40" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="739" width="4" height="26" rx="2" fill="#D64550"/>
+<text x="782" y="752.0" font-size="13.5" font-weight="700" fill="#1F2937">模型 API</text>
+<text x="782" y="769.5" font-size="10.8" fill="#64748B">OpenAI · DeepSeek · Qwen · Anthropic</text>
+<rect x="768" y="778" width="686" height="40" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="785" width="4" height="26" rx="2" fill="#D64550"/>
+<text x="782" y="798.0" font-size="13.5" font-weight="700" fill="#1F2937">MCP Servers</text>
+<text x="782" y="815.5" font-size="10.8" fill="#64748B">沙箱子进程 · 权限 human_approval / allowed / forbidden</text>
+<rect x="768" y="824" width="686" height="40" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="768" y="831" width="4" height="26" rx="2" fill="#D64550"/>
+<text x="782" y="844.0" font-size="13.5" font-weight="700" fill="#1F2937">RSI 容器 / macOS Computer Helper</text>
+<text x="782" y="861.5" font-size="10.8" fill="#64748B">Docker 一次性容器 · Swift stdio 辅助进程</text>
+<text x="750" y="930" font-size="12" fill="#64748B" text-anchor="middle">数据目录默认 backend/.ovi-agent ｜ 工作区默认 backend/workspace ｜ 前端通过 WebSocket /rpc 与 Host 通信</text>
+</svg>

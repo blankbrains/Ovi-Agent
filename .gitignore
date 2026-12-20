@@ -37,3 +37,7 @@ Thumbs.db
 desktop/dist-new/
 desktop/dist-ovi/
 desktop/dist-check-*/
+
+# Diagram preview PNGs (generated locally for visual checks)
+docs/diagrams/*.png
+desktop/.mmcheck/

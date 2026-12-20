@@ -116,6 +116,10 @@
 
 ### 4.1 一次普通 Coding Run
 
+![一次普通 Coding Run 的执行闭环](diagrams/run-loop.svg)
+
+*图：普通 Run 的执行闭环（接收消息 → 预算 → 上下文 → 检查点 → 模型 → 工具 → 完成后处理；下方为防失控守卫）*
+
 1. 用户在对话页发送消息（`conversation.send`），选择执行模式或计划模式。
 2. Host 将消息写入 `messages`，创建 Run（`status=pending`）和后台任务开始执行。
 3. 执行循环每一步：
@@ -135,6 +139,9 @@
 - 若模型没有显式创建任务，Host 会从最终回答的列表行解析步骤创建 pending Task，回答追加「计划已保存，等待你确认后执行」。
 
 ### 4.3 中断与恢复
+
+状态流转与恢复边界见 [十二、Run 状态机、检查点与任务恢复](#十二run-状态机检查点与任务恢复)。
+
 
 - 运行中点击「中断并保存」：`run.interrupt` 取消任务，状态变为 `interrupted`，保留检查点。
 - 恢复：`run.recover` 校验 Run 处于 failed / cancelled / interrupted 且存在检查点，创建新 Run（`recovered_from_run_id`），克隆检查点状态：模型消息、累计用量、下一步序号、已激活工具、模型调用次数；新 Run 沿用旧预算继续执行。
@@ -163,33 +170,11 @@
 
 ## 六、系统架构
 
-```
-┌──────────────────────────── 桌面端 (Electron + React) ────────────────────────────┐
-│ 聊天 / 运行 / 自动化 / 审批 / 交付物 / 电脑 / 记忆与治理 / 设置 / 审批置顶窗       │
-│        React Query 缓存 + 事件失效 + rpc.ts (WebSocket JSON-RPC 客户端)            │
-└───────────────────────────────┬───────────────────────────────────────────────────┘
-                                │ WebSocket /rpc  (请求/响应 + 事件广播)
-┌───────────────────────────────▼───────────────────────────────────────────────────┐
-│                     Python Host（FastAPI, 127.0.0.1:8765）                          │
-│ server.py: /health、WS /rpc Hub、/artifacts、/computer/screenshots                 │
-│ application.py (Application): 70+ RPC、_execute_run 循环、审批、自动化、检查点、    │
-│                                post_run（反思/维护/Skill 学习）、RSI 编排          │
-│ ┌──────────────┬───────────────┬──────────────┬───────────────┬────────────────┐  │
-│ │ agent.py     │ context.py    │ runtime_     │ database.py   │ memory*.py     │  │
-│ │ ModelClient  │ ContextManager│ policy.py    │ SQLite 持久层 │ 记忆/核心记忆  │  │
-│ │ ToolExecutor │ 预算/压缩     │ 预算/循环守卫 │               │ FTS5+向量      │  │
-│ ├──────────────┼───────────────┼──────────────┼───────────────┼────────────────┤  │
-│ │ permissions  │ sandbox.py    │ mcp.py       │ computer*.py  │ wiki.py        │  │
-│ │ 权限规则     │ Seatbelt/白名单│ MCP 管理     │ 电脑 helper   │ Wiki 治理      │  │
-│ ├──────────────┼───────────────┼──────────────┼───────────────┼────────────────┤  │
-│ │ tasks.py     │ checkpoint.py │ evidence.py  │ skill_learning│ skill_rsi*.py  │  │
-│ │ Task Spec    │ 检查点        │ 证据         │ Skill 候选    │ RSI 评估/试验  │  │
-│ └──────────────┴───────────────┴──────────────┴───────────────┴────────────────┘  │
-└───────┬──────────────────┬──────────────────────┬─────────────────────────────────┘
-        │ HTTP (模型 API)   │ stdio JSON-RPC       │ Docker / macOS
-   OpenAI/DeepSeek/Qwen/  MCP Servers          RSI 容器 / Swift helper
-   Anthropic               (沙箱子进程)          (一次性题目容器)
-```
+整体为「桌面端 → Host → 执行内核 / Harness 治理层 → 存储与外部资源」四层结构：
+
+![Ovi-Agent 整体架构](diagrams/architecture-overview.svg)
+
+*图：整体架构：桌面端 / Host / 执行内核 / Harness 治理层 / 存储 / 外部资源*
 
 - 所有业务操作走 JSON-RPC；HTTP 仅暴露健康检查、WS、截图与交付物下载。
 - 数据目录默认 `backend/.ovi-agent`（DB、settings/secrets、memory/*.md 与 CORE.md、skills、artifacts、screenshots），工作区默认 `backend/workspace`。
@@ -205,6 +190,10 @@
 ### 2. 主循环
 
 每轮固定顺序：**预算检查 → 上下文准备（prepare_step）→ 保存检查点 → 模型请求 → 工具执行 → 记录证据/事件 → 步骤后检查点**。循环次数受 `max_steps`（默认 12）限制，超限以 `max_steps` 失败结束。
+
+![Agent Loop 主循环与守卫](diagrams/run-loop.svg)
+
+*图：Agent Loop：每步固定顺序与预算/守卫约束*
 
 ### 3. 模型工具调用
 
@@ -261,6 +250,7 @@
 ### 4. 工具不是模型「说调用就调用」
 
 执行前按顺序检查：benchmark 限制 → plan 白名单 → `tool_catalog` 激活与可见性 → 审批/权限规则 → 参数解析与沙箱路径解析 → 执行。未激活工具会得到 `Tool X is not active; call tool_catalog first`；未通过审批返回 `Denied by user`。
+
 
 ### 5. 计划模式
 
@@ -326,6 +316,10 @@ MCP 子进程走同一沙箱校验；`McpManager` 维护每进程单一 in-fligh
 
 每步都重新检查并记录 `context_prepared` 事件（含预算、分项 token、压缩阶段、前后工具结果 token 等）。
 
+![上下文治理与分层压缩](diagrams/context-governance.svg)
+
+*图：上下文治理：系统提示层、分层压缩、预算计算与观测*
+
 ### 5. 为什么每一步都要重新检查
 
 工具结果会累积、单轮就可能超预算；恢复时历史与用量已变化；模型/步骤各自有预算，因此每步请求前和响应后都检查，不能只在开头检查一次。
@@ -358,6 +352,11 @@ active 超过 50 条时 `maintain` 触发：按保留分数（访问次数、更
 - **跨会话记住**：长期记忆（候选审核制）+ 核心记忆（稳定长期事实）+ Wiki（带来源的项目事实）。
 - **任务记住**：Task 保存目标、约束、步骤、验收条件与关键事实，`task_update` 更新状态/步骤，`active_context` 注入活动任务（最多 3 个）；Spec 只能由用户 `task.spec_revise` 修订并产生新版本。
 
+
+![记忆体系与候选审核生命周期](diagrams/memory-system.svg)
+
+*图：记忆体系：四层记忆、检索融合与候选审核生命周期*
+
 ### 10.2 记忆写入与维护
 
 写入：`memory.create` 先建候选（带 `risk_flags` 扫描敏感信息与提示注入）；`update` 对 active/quarantined 会新建 supersedes 候选，保留版本链。审核：`memory.approve` 要求 5 项检查全为 true，并验证 source run 存在、风险标记为空；通过后旧记忆变 superseded、新记忆 active，同步 FTS/向量与 Markdown。维护：容量维护 + 每次变更同步索引，启动 `rebuild` 只索引已审核 active 记忆。
@@ -382,6 +381,7 @@ Task 结构含 `goal / constraints / success_criteria / steps / key_facts / stat
 
 - 模型输出「消息 + 工具调用」；Host 决定工具是否可见、是否激活、是否审批、是否允许执行，以及结果是否回传。
 - 结果决定下一步，形成闭环；模型不能直接访问文件系统/网络/桌面，一切经 Host 边界。
+
 
 ### 11.2 普通模式：一次 Run 的执行闭环
 
@@ -421,6 +421,7 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 
 ### 12.2 检查点中保存什么
 
+
 `checkpoints(run_id, conversation_id, sequence, data_json)`，state 包含：`model_messages`、`usage`、`next_step`、`plan_task_id`、`activated_tools`、`model_calls`。保存时机：模型请求之前（输入边界）与工具执行之后（步骤边界）。
 
 ### 12.3 恢复边界
@@ -445,9 +446,16 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 
 ### 13.1 权限是工具侧的强制判断
 
+![工具治理与权限边界](diagrams/tool-governance.svg)
+
+*图：工具治理：三层工具、执行前检查顺序与双层边界*
+
 - 工具分三层：核心工具（常驻，如 `read_file/list_files/write_file/shell/web_search/get_current_time/task_*/tool_catalog`）、可选工具（经 `tool_catalog` 激活，如记忆、Wiki、证据、自动化、`history_*`、`session_search`、`http_request`、`artifact_publish`、`skill_read`）、动态工具（MCP 与 computer，需激活）。
 - 执行前校验顺序：benchmark 固定工具集 → plan 白名单 → 激活可见性 → 审批/权限规则 → 路径与参数校验 → 执行。
 - 审批规则：`permission_rules` 无规则 = 待审批；effect 为 allow/deny；作用域优先级 run > conversation > global；HMAC 匹配完整参数（JSON 规范化 + 签名密钥），旧版规则不再匹配，要求人工复核（`legacy_permission_rules_needing_review` 计数）。
+
+
+另外，文件与进程采用**双层边界**（见上图 E 区）。
 
 ### 13.2 文件、进程和网络
 
@@ -468,12 +476,14 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 
 ### 14.1 MCP 工具接入
 
+
 - 配置保存在 `kv` 与数据目录 `mcp.json`；`McpProcess` 管理单个 stdio 服务器生命周期：`initialize` → `notifications/initialized` → `tools/list`；读取循环把响应按请求 ID 匹配；`notifications/tools/list_changed` 触发异步刷新。
 - 调用 `tools/call` 保持 MCP 信封（content、structuredContent、isError），不扁平化为字符串；`isError` 作为工具失败处理。
 - 权限策略：`human_approval`（审批）、`allowed`、`forbidden`；文件系统 `host` 沙箱始终要求审批；调用超时/失败重启服务器但不再重发调用。
 - 前端「设置」可配置启停、参数、环境变量白名单、工作区约束与 macOS Seatbelt；`mcp.add/set_enabled/delete`。
 
 ### 14.2 Skill 生命周期
+
 
 - 安装：`skill.install` 校验名称、描述、指令与大小；保存版本（`skill_versions`）；设置页可启停、恢复历史版本（恢复为新版本）、删除；隔离已提升 Skill 会将其停用。
 - 作用域：project（数据目录 skills/project）与 user（用户目录），同名项目优先；扩展导入支持 `.md`/zip 等预览与导入（`extension.import.preview/apply`），复制资源并拒绝符号链接/越界。
@@ -487,6 +497,10 @@ failed / cancelled / interrupted ──(run.recover)──▶ 新 Run（recovere
 3. 生成指令（模板或模型蒸馏，过滤密钥/绝对路径/任务特定值），扫描风险标记；`overlap_action` 判断与现有项目 Skill 是否重叠（Jaccard ≥0.55 → update，否则 create）。
 4. 候选状态：observing / ready / approved / promoted / quarantined；**永远不会自动启用**；人工 `skill_candidate.review` 要求 5 项检查全部通过，且源 Run 必须存在、风险标记为空。
 5. 提升必须通过 RSI 评测（`skill_rsi.start` 的 candidate 路径）与最终 review。
+
+![Skill 自进化 RSI 闭环](diagrams/skill-rsi.svg)
+
+*图：Skill 自进化：候选提炼 → 人工审核 → RSI 受控评测 → 发布与回滚*
 
 ---
 

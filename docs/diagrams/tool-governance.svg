@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="640" viewBox="0 0 1500 640" font-family="'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+<rect width="1500" height="640" fill="#FFFFFF"/>
+<circle cx="28" cy="30" r="5" fill="#2F80ED"/>
+<text x="38" y="34" font-size="12" fill="#475569">桌面端 / 接入</text>
+<circle cx="124.64" cy="30" r="5" fill="#12B76A"/>
+<text x="134.64" y="34" font-size="12" fill="#475569">Host 编排</text>
+<circle cx="202.32" cy="30" r="5" fill="#7A5AF8"/>
+<text x="212.32" y="34" font-size="12" fill="#475569">执行内核</text>
+<circle cx="272.32" cy="30" r="5" fill="#F79009"/>
+<text x="282.32" y="34" font-size="12" fill="#475569">Harness 治理</text>
+<circle cx="370.88" cy="30" r="5" fill="#0BA5EC"/>
+<text x="380.88" y="34" font-size="12" fill="#475569">存储与状态</text>
+<circle cx="452.88" cy="30" r="5" fill="#F04438"/>
+<text x="462.88" y="34" font-size="12" fill="#475569">外部与评测</text>
+<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">工具治理 · 三层工具与审批门</text>
+<rect x="28" y="56" width="470" height="320" rx="14" fill="#F0FBF6" stroke="#A9E0C8" stroke-width="1.6"/>
+<circle cx="54" cy="80" r="12" fill="#0F9D6E"/>
+<text x="54" y="84.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">A</text>
+<text x="74" y="85" font-size="14" font-weight="700" fill="#0F9D6E">常驻核心工具</text>
+<rect x="46" y="96" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="103" width="4" height="42" rx="2" fill="#0F9D6E"/>
+<text x="60" y="116" font-size="14" font-weight="700" fill="#1F2937">文件</text>
+<text x="60" y="134" font-size="11" fill="#64748B">read_file · list_files · write_file</text>
+<rect x="46" y="162" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="169" width="4" height="42" rx="2" fill="#0F9D6E"/>
+<text x="60" y="182" font-size="14" font-weight="700" fill="#1F2937">命令与网络</text>
+<text x="60" y="200" font-size="11" fill="#64748B">shell · web_search · get_current_time</text>
+<rect x="46" y="228" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="235" width="4" height="42" rx="2" fill="#0F9D6E"/>
+<text x="60" y="248" font-size="14" font-weight="700" fill="#1F2937">任务</text>
+<text x="60" y="266" font-size="11" fill="#64748B">task_create · task_update · task_get · task_list</text>
+<rect x="46" y="294" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46" y="301" width="4" height="42" rx="2" fill="#0F9D6E"/>
+<text x="60" y="314" font-size="14" font-weight="700" fill="#1F2937">发现</text>
+<text x="60" y="332" font-size="11" fill="#64748B">tool_catalog</text>
+<rect x="518" y="56" width="470" height="320" rx="14" fill="#F4F8FF" stroke="#B9D3F7" stroke-width="1.6"/>
+<circle cx="544" cy="80" r="12" fill="#1F6FEB"/>
+<text x="544" y="84.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">B</text>
+<text x="564" y="85" font-size="14" font-weight="700" fill="#1F6FEB">可选工具 · tool_catalog 激活</text>
+<rect x="536" y="96" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="536" y="103" width="4" height="42" rx="2" fill="#1F6FEB"/>
+<text x="550" y="116" font-size="14" font-weight="700" fill="#1F2937">记忆</text>
+<text x="550" y="134" font-size="11" fill="#64748B">memory_* · core_memory_*</text>
+<rect x="536" y="162" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="536" y="169" width="4" height="42" rx="2" fill="#1F6FEB"/>
+<text x="550" y="182" font-size="14" font-weight="700" fill="#1F2937">Wiki / 证据</text>
+<text x="550" y="200" font-size="11" fill="#64748B">wiki_* · evidence_*</text>
+<rect x="536" y="228" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="536" y="235" width="4" height="42" rx="2" fill="#1F6FEB"/>
+<text x="550" y="248" font-size="14" font-weight="700" fill="#1F2937">自动化 / 历史</text>
+<text x="550" y="266" font-size="11" fill="#64748B">automation_* · history_* · session_search</text>
+<rect x="536" y="294" width="434" height="56" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="536" y="301" width="4" height="42" rx="2" fill="#1F6FEB"/>
+<text x="550" y="314" font-size="14" font-weight="700" fill="#1F2937">网络 / 发布 / Skill</text>
+<text x="550" y="332" font-size="11" fill="#64748B">http_request · artifact_publish · skill_read</text>
+<rect x="1008" y="56" width="464" height="320" rx="14" fill="#F8F5FF" stroke="#CFC1F5" stroke-width="1.6"/>
+<circle cx="1034" cy="80" r="12" fill="#6D4AE0"/>
+<text x="1034" y="84.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">C</text>
+<text x="1054" y="85" font-size="14" font-weight="700" fill="#6D4AE0">动态工具 · 激活后可见</text>
+<rect x="1026" y="96" width="428" height="70" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1026" y="103" width="4" height="56" rx="2" fill="#6D4AE0"/>
+<text x="1040" y="116" font-size="14" font-weight="700" fill="#1F2937">MCP 工具</text>
+<text x="1040" y="134" font-size="11" fill="#64748B">mcp__server__tool · 权限 allowed / human_approval / forbidden</text>
+<rect x="1026" y="176" width="428" height="70" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1026" y="183" width="4" height="56" rx="2" fill="#6D4AE0"/>
+<text x="1040" y="196" font-size="14" font-weight="700" fill="#1F2937">电脑操作</text>
+<text x="1040" y="214" font-size="11" fill="#64748B">computer_*（observe 之外需审批）</text>
+<rect x="1026" y="256" width="428" height="70" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1026" y="263" width="4" height="56" rx="2" fill="#6D4AE0"/>
+<text x="1040" y="276" font-size="14" font-weight="700" fill="#1F2937">按需激活</text>
+<text x="1040" y="294" font-size="11" fill="#64748B">每次 tool_catalog 最多激活 8 个 · 恢复时沿用 activated_tools</text>
+<rect x="28" y="406" width="1444" height="126" rx="14" fill="#FFFAF0" stroke="#F3D5A5" stroke-width="1.6"/>
+<circle cx="54" cy="430" r="12" fill="#D97A0B"/>
+<text x="54" y="434.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">D</text>
+<text x="74" y="435" font-size="14" font-weight="700" fill="#D97A0B">执行前检查顺序（工具侧的强制判断）</text>
+<rect x="46.0" y="444" width="223.0" height="74" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46.0" y="451" width="4" height="60" rx="2" fill="#D97A0B"/>
+<text x="60.0" y="464.0" font-size="13.5" font-weight="700" fill="#1F2937">① benchmark</text>
+<text x="60.0" y="481.5" font-size="10.5" fill="#64748B">固定 4 个本地仓库工具</text>
+<rect x="283.0" y="444" width="223.0" height="74" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="283.0" y="451" width="4" height="60" rx="2" fill="#D97A0B"/>
+<text x="297.0" y="464.0" font-size="13.5" font-weight="700" fill="#1F2937">② plan 白名单</text>
+<text x="297.0" y="481.5" font-size="10.5" fill="#64748B">PLAN_ALLOWED_TOOLS</text>
+<rect x="520.0" y="444" width="223.0" height="74" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="520.0" y="451" width="4" height="60" rx="2" fill="#D97A0B"/>
+<text x="534.0" y="464.0" font-size="13.5" font-weight="700" fill="#1F2937">③ 可见性</text>
+<text x="534.0" y="481.5" font-size="10.5" fill="#64748B">核心 ∪ 已激活</text>
+<rect x="757.0" y="444" width="223.0" height="74" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="757.0" y="451" width="4" height="60" rx="2" fill="#D97A0B"/>
+<text x="771.0" y="464.0" font-size="13.5" font-weight="700" fill="#1F2937">④ 审批</text>
+<text x="771.0" y="481.5" font-size="10.5" fill="#64748B">permission_rules + HMAC</text>
+<rect x="994.0" y="444" width="223.0" height="74" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="994.0" y="451" width="4" height="60" rx="2" fill="#D97A0B"/>
+<text x="1008.0" y="464.0" font-size="13.5" font-weight="700" fill="#1F2937">⑤ 沙箱</text>
+<text x="1008.0" y="481.5" font-size="10.5" fill="#64748B">路径 / 环境 / 参数</text>
+<rect x="1231.0" y="444" width="223.0" height="74" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1231.0" y="451" width="4" height="60" rx="2" fill="#D97A0B"/>
+<text x="1245.0" y="464.0" font-size="13.5" font-weight="700" fill="#1F2937">⑥ 执行</text>
+<text x="1245.0" y="481.5" font-size="10.5" fill="#64748B">记录证据</text>
+<rect x="28" y="552" width="1444" height="110" rx="14" fill="#FFF5F5" stroke="#F3BFC1" stroke-width="1.6"/>
+<circle cx="54" cy="576" r="12" fill="#D64550"/>
+<text x="54" y="580.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">E</text>
+<text x="74" y="581" font-size="14" font-weight="700" fill="#D64550">双层边界 · 文件与进程</text>
+<rect x="46.0" y="588" width="341.5" height="60" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46.0" y="595" width="4" height="46" rx="2" fill="#D64550"/>
+<text x="60.0" y="608.0" font-size="13.5" font-weight="700" fill="#1F2937">文件边界</text>
+<text x="60.0" y="625.5" font-size="10.5" fill="#64748B">SandboxSupervisor.resolve 折叠 .. 与符号链接 · 必须仍在 work</text>
+<text x="60.0" y="640.0" font-size="10.5" fill="#64748B">space 内</text>
+<rect x="401.5" y="588" width="341.5" height="60" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="401.5" y="595" width="4" height="46" rx="2" fill="#D64550"/>
+<text x="415.5" y="608.0" font-size="13.5" font-weight="700" fill="#1F2937">进程边界</text>
+<text x="415.5" y="625.5" font-size="10.5" fill="#64748B">shlex 拆 argv · 环境变量白名单 · macOS Seatbelt · 非 macOS </text>
+<text x="415.5" y="640.0" font-size="10.5" fill="#64748B">拒绝降级</text>
+<rect x="757.0" y="588" width="341.5" height="60" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="757.0" y="595" width="4" height="46" rx="2" fill="#D64550"/>
+<text x="771.0" y="608.0" font-size="13.5" font-weight="700" fill="#1F2937">网络边界</text>
+<text x="771.0" y="625.5" font-size="10.5" fill="#64748B">SSRF 校验解析 IP 拒绝私网/回环 · 重定向复检 · MCP 域名白名单</text>
+<rect x="1112.5" y="588" width="341.5" height="60" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1112.5" y="595" width="4" height="46" rx="2" fill="#D64550"/>
+<text x="1126.5" y="608.0" font-size="13.5" font-weight="700" fill="#1F2937">审批作用域</text>
+<text x="1126.5" y="625.5" font-size="10.5" fill="#64748B">once / run / conversation / global · 无规则待审批 · 持久规则</text>
+<text x="1126.5" y="640.0" font-size="10.5" fill="#64748B">需系统密钥</text>
+</svg>

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="700" viewBox="0 0 1500 700" font-family="'Segoe UI', 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+<rect width="1500" height="700" fill="#FFFFFF"/>
+<circle cx="28" cy="30" r="5" fill="#2F80ED"/>
+<text x="38" y="34" font-size="12" fill="#475569">桌面端 / 接入</text>
+<circle cx="124.64" cy="30" r="5" fill="#12B76A"/>
+<text x="134.64" y="34" font-size="12" fill="#475569">Host 编排</text>
+<circle cx="202.32" cy="30" r="5" fill="#7A5AF8"/>
+<text x="212.32" y="34" font-size="12" fill="#475569">执行内核</text>
+<circle cx="272.32" cy="30" r="5" fill="#F79009"/>
+<text x="282.32" y="34" font-size="12" fill="#475569">Harness 治理</text>
+<circle cx="370.88" cy="30" r="5" fill="#0BA5EC"/>
+<text x="380.88" y="34" font-size="12" fill="#475569">存储与状态</text>
+<circle cx="452.88" cy="30" r="5" fill="#F04438"/>
+<text x="462.88" y="34" font-size="12" fill="#475569">外部与评测</text>
+<text x="1500" y="30" font-size="12" fill="#94A3B8" text-anchor="end">一次普通 Coding Run 的执行闭环</text>
+<rect x="28" y="70" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="28" y="77" width="4" height="118" rx="2" fill="#1F6FEB"/>
+<text x="42" y="90.0" font-size="14.5" font-weight="700" fill="#1F2937">① 接收消息</text>
+<text x="42" y="108.5" font-size="11.5" fill="#64748B">conversation.send</text>
+<text x="42" y="124.0" font-size="11.5" fill="#64748B">写入用户消息</text>
+<text x="42" y="139.5" font-size="11.5" fill="#64748B">创建 Run(pending)</text>
+<line x1="284" y1="136" x2="305" y2="136" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="304,131 304,141 312,136" fill="#94A3B8"/>
+<rect x="312" y="70" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="312" y="77" width="4" height="118" rx="2" fill="#D97A0B"/>
+<text x="326" y="90.0" font-size="14.5" font-weight="700" fill="#1F2937">② 预算检查</text>
+<text x="326" y="108.5" font-size="11.5" fill="#64748B">token / 模型调用</text>
+<text x="326" y="124.0" font-size="11.5" fill="#64748B">warning → finalizing</text>
+<text x="326" y="139.5" font-size="11.5" fill="#64748B">→ exceeded 终止</text>
+<line x1="568" y1="136" x2="589" y2="136" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="588,131 588,141 596,136" fill="#94A3B8"/>
+<rect x="596" y="70" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="596" y="77" width="4" height="118" rx="2" fill="#6D4AE0"/>
+<text x="610" y="90.0" font-size="14.5" font-weight="700" fill="#1F2937">③ 准备上下文</text>
+<text x="610" y="108.5" font-size="11.5" fill="#64748B">ContextManager</text>
+<text x="610" y="124.0" font-size="11.5" fill="#64748B">prepare_step</text>
+<text x="610" y="139.5" font-size="11.5" fill="#64748B">组装 + 压缩</text>
+<line x1="852" y1="136" x2="873" y2="136" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="872,131 872,141 880,136" fill="#94A3B8"/>
+<rect x="880" y="70" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="880" y="77" width="4" height="118" rx="2" fill="#0B8DB3"/>
+<text x="894" y="90.0" font-size="14.5" font-weight="700" fill="#1F2937">④ 保存检查点</text>
+<text x="894" y="108.5" font-size="11.5" fill="#64748B">模型输入边界</text>
+<text x="894" y="124.0" font-size="11.5" fill="#64748B">model_messages</text>
+<text x="894" y="139.5" font-size="11.5" fill="#64748B">usage / next_step</text>
+<line x1="1136" y1="136" x2="1157" y2="136" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="1156,131 1156,141 1164,136" fill="#94A3B8"/>
+<rect x="1164" y="70" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1164" y="77" width="4" height="118" rx="2" fill="#6D4AE0"/>
+<text x="1178" y="90.0" font-size="14.5" font-weight="700" fill="#1F2937">⑤ 模型调用</text>
+<text x="1178" y="108.5" font-size="11.5" fill="#64748B">ModelClient</text>
+<text x="1178" y="124.0" font-size="11.5" fill="#64748B">流式文本 / 推理</text>
+<text x="1178" y="139.5" font-size="11.5" fill="#64748B">/tool_calls</text>
+<rect x="28" y="300" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="28" y="307" width="4" height="118" rx="2" fill="#1F6FEB"/>
+<text x="42" y="320.0" font-size="14.5" font-weight="700" fill="#1F2937">⑥ 工具执行</text>
+<text x="42" y="338.5" font-size="11.5" fill="#64748B">ToolExecutor</text>
+<text x="42" y="354.0" font-size="11.5" fill="#64748B">审批 · 沙箱 · 顺序执行</text>
+<text x="42" y="369.5" font-size="11.5" fill="#64748B">→ 证据</text>
+<line x1="284" y1="366" x2="305" y2="366" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="304,361 304,371 312,366" fill="#94A3B8"/>
+<rect x="312" y="300" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="312" y="307" width="4" height="118" rx="2" fill="#0B8DB3"/>
+<text x="326" y="320.0" font-size="14.5" font-weight="700" fill="#1F2937">⑦ 记录与检查点</text>
+<text x="326" y="338.5" font-size="11.5" fill="#64748B">tool 消息 · 事件</text>
+<text x="326" y="354.0" font-size="11.5" fill="#64748B">步骤后检查点</text>
+<text x="326" y="369.5" font-size="11.5" fill="#64748B">→ 下一步</text>
+<line x1="568" y1="366" x2="589" y2="366" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="588,361 588,371 596,366" fill="#94A3B8"/>
+<rect x="596" y="300" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="596" y="307" width="4" height="118" rx="2" fill="#0F9D6E"/>
+<text x="610" y="320.0" font-size="14.5" font-weight="700" fill="#1F2937">⑧ 完成</text>
+<text x="610" y="338.5" font-size="11.5" fill="#64748B">无 tool_calls</text>
+<text x="610" y="354.0" font-size="11.5" fill="#64748B">Run=completed</text>
+<text x="610" y="369.5" font-size="11.5" fill="#64748B">广播 agent_completed</text>
+<line x1="852" y1="366" x2="873" y2="366" stroke="#94A3B8" stroke-width="1.6"/>
+<polygon points="872,361 872,371 880,366" fill="#94A3B8"/>
+<rect x="880" y="300" width="256" height="132" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="880" y="307" width="4" height="118" rx="2" fill="#D97A0B"/>
+<text x="894" y="320.0" font-size="14.5" font-weight="700" fill="#1F2937">⑨ 后处理 post_run</text>
+<text x="894" y="338.5" font-size="11.5" fill="#64748B">记忆反思 · 容量维护</text>
+<text x="894" y="354.0" font-size="11.5" fill="#64748B">Skill 学习 · RSI 触发</text>
+<path d="M 440.0 432 L 440.0 458 L 156.0 458 L 156.0 484" fill="none" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="750" y="466" font-size="12" fill="#64748B" text-anchor="middle">循环：每轮 预算检查 → 上下文 → 检查点 → 模型 → 工具 → 检查点（最多 max_steps=12）</text>
+<rect x="28" y="492" width="1444" height="170" rx="14" fill="#FFFAF0" stroke="#F3D5A5" stroke-width="1.6"/>
+<circle cx="54" cy="516" r="12" fill="#D97A0B"/>
+<text x="54" y="520.5" font-size="11.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">G</text>
+<text x="74" y="521" font-size="14" font-weight="700" fill="#D97A0B">循环与预算约束（防失控）</text>
+<rect x="46.0" y="530" width="270.4" height="78" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="46.0" y="537" width="4" height="64" rx="2" fill="#D97A0B"/>
+<text x="60.0" y="550.0" font-size="13.5" font-weight="700" fill="#1F2937">三级预算</text>
+<text x="60.0" y="567.5" font-size="10.8" fill="#64748B">warning 80k/16 次 · finalizing 100k/20 次</text>
+<text x="60.0" y="582.3" font-size="10.8" fill="#64748B">hard 120k/24 次 → run_budget 终止</text>
+<rect x="330.4" y="530" width="270.4" height="78" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="330.4" y="537" width="4" height="64" rx="2" fill="#D97A0B"/>
+<text x="344.4" y="550.0" font-size="13.5" font-weight="700" fill="#1F2937">强制收尾</text>
+<text x="344.4" y="567.5" font-size="10.8" fill="#64748B">finalizing 时清空工具声明</text>
+<text x="344.4" y="582.3" font-size="10.8" fill="#64748B">追加 final_instruction，禁止再调工具</text>
+<rect x="614.8" y="530" width="270.4" height="78" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="614.8" y="537" width="4" height="64" rx="2" fill="#D97A0B"/>
+<text x="628.8" y="550.0" font-size="13.5" font-weight="700" fill="#1F2937">重复调用守卫</text>
+<text x="628.8" y="567.5" font-size="10.8" fill="#64748B">连续 3 轮相同工具名+参数签名</text>
+<text x="628.8" y="582.3" font-size="10.8" fill="#64748B">→ repeated_tool_call</text>
+<rect x="899.1999999999999" y="530" width="270.4" height="78" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="899.1999999999999" y="537" width="4" height="64" rx="2" fill="#D97A0B"/>
+<text x="913.1999999999999" y="550.0" font-size="13.5" font-weight="700" fill="#1F2937">步数上限</text>
+<text x="913.1999999999999" y="567.5" font-size="10.8" fill="#64748B">max_steps 默认 12</text>
+<text x="913.1999999999999" y="582.3" font-size="10.8" fill="#64748B">超限 → stop_reason=max_steps</text>
+<rect x="1183.6" y="530" width="270.4" height="78" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<rect x="1183.6" y="537" width="4" height="64" rx="2" fill="#D97A0B"/>
+<text x="1197.6" y="550.0" font-size="13.5" font-weight="700" fill="#1F2937">中断与恢复</text>
+<text x="1197.6" y="567.5" font-size="10.8" fill="#64748B">run.interrupt → interrupted</text>
+<text x="1197.6" y="582.3" font-size="10.8" fill="#64748B">run.recover 克隆检查点继续</text>
+</svg>
