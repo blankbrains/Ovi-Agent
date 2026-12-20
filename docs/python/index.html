@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ovi-Agent 项目文档 · Python 版</title>
-<meta name="description" content="Ovi-Agent：从零实现的长任务本地 AI Agent Harness（Python 版）。">
+<title>Ovi-Agent 项目文档</title>
+<meta name="description" content="Ovi-Agent：从零实现的长任务本地 AI Agent Harness —— Electron 桌面工作台 + Python Host（FastAPI + uvicorn + aiosqlite）。">
 <style>
 :root{
   --bg:#ffffff; --bg-soft:#f7f9fc; --ink:#0f172a; --muted:#5b6b82; --line:#e6ecf5;
@@ -30,18 +30,12 @@ a:hover{text-decoration:underline}
 .topbar .dot{width:22px;height:22px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 4px 10px rgba(37,99,235,.28)}
 .topbar .tag{font-size:12px;color:var(--muted);font-weight:500;margin-left:2px}
 .topbar .spacer{flex:1}
-.topbar .gh{
-  font-size:12.5px;color:#334155;border:1px solid var(--line);border-radius:999px;
-  padding:5px 12px;background:#fff;
-}
-.topbar .gh:hover{text-decoration:none;background:var(--bg-soft)}
-/* version switcher */
-.versions{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px;background:#fff}
-.versions a{
+.topbar .nav{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px;background:#fff}
+.topbar .nav a{
   font-size:12.5px;font-weight:600;color:#5b6b82;padding:4px 13px;border-radius:999px;line-height:1.5;
 }
-.versions a:hover{text-decoration:none;color:#1d4ed8;background:#eff6ff}
-.versions a.active{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;box-shadow:0 3px 8px rgba(37,99,235,.25)}
+.topbar .nav a:hover{text-decoration:none;color:#1d4ed8;background:#eff6ff}
+.topbar .nav a.active{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;box-shadow:0 3px 8px rgba(37,99,235,.25)}
 /* layout */
 .layout{display:grid;grid-template-columns:272px minmax(0,1fr);gap:0;align-items:start}
 .sidebar{
@@ -123,45 +117,25 @@ tbody tr:last-child td{border-bottom:0}
   font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;
   border:1px solid var(--line);background:var(--bg-soft);color:#475569;
 }
-.landing .cards{display:grid;grid-template-columns:1fr 1fr;gap:22px}
-.vcard{
-  display:block;border:1px solid var(--line);border-radius:20px;padding:26px 26px 22px;
-  background:#fff;box-shadow:0 8px 26px rgba(15,23,42,.07);color:var(--ink);
+.landing .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.fcard{
+  display:block;border:1px solid var(--line);border-radius:18px;padding:20px 20px 18px;
+  background:#fff;box-shadow:0 6px 20px rgba(15,23,42,.06);color:var(--ink);
   transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
-.vcard:hover{text-decoration:none;transform:translateY(-3px);box-shadow:0 16px 38px rgba(15,23,42,.12);border-color:#c7d7f5}
-.vcard .head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.vcard .name{font-size:20px;font-weight:800;letter-spacing:-.2px}
-.vcard .badge{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;margin-left:auto}
-.badge.stable{background:#e6f7ef;color:#0b7a52;border:1px solid #b7e5cf}
-.badge.wip{background:#fff4e0;color:#b45309;border:1px solid #f6d6a6}
-.vcard .desc{font-size:14px;color:#5b6b82;line-height:1.7;margin:0 0 14px;min-height:48px}
-.vcard .go{font-size:13px;font-weight:700;color:var(--blue)}
+.fcard:hover{text-decoration:none;transform:translateY(-3px);box-shadow:0 16px 38px rgba(15,23,42,.12);border-color:#c7d7f5}
+.fcard .ic{font-size:12px;font-weight:800;color:#2563eb;letter-spacing:.06em}
+.fcard .name{font-size:17px;font-weight:800;margin:6px 0 8px}
+.fcard .desc{font-size:13.5px;color:#5b6b82;line-height:1.7;margin:0}
 .landing .foot{margin-top:44px;text-align:center;color:#94a3b8;font-size:12.5px;line-height:1.9}
 .landing .foot code{font-size:.92em}
-/* placeholder page */
-.placeholder{max-width:760px;margin:0 auto;padding:72px 28px 100px;text-align:center}
-.placeholder .logo{
-  width:64px;height:64px;border-radius:20px;margin:0 auto 22px;
-  background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 14px 30px rgba(37,99,235,.28);
-}
-.placeholder h1{font-size:30px;margin:0 0 12px;letter-spacing:-.4px}
-.placeholder p{color:var(--muted);line-height:1.8}
-.placeholder .box{
-  margin:28px auto 0;max-width:600px;text-align:left;background:var(--bg-soft);
-  border:1px solid var(--line);border-radius:16px;padding:20px 24px;font-size:14px;color:#475569;
-}
-.placeholder .box b{color:#1f2937}
-.placeholder .box ul{margin:10px 0 0;padding-left:20px}
-.placeholder .box li{margin:6px 0}
-.placeholder .note{margin-top:12px;color:#94a3b8;font-size:12.5px}
-.placeholder .btns{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
-.placeholder .btn{
+.landing .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.landing .cta a{
   font-size:13.5px;font-weight:600;padding:9px 20px;border-radius:999px;border:1px solid var(--line);
   background:#fff;color:#334155;
 }
-.placeholder .btn.primary{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-color:transparent}
-.placeholder .btn:hover{text-decoration:none;box-shadow:0 6px 16px rgba(15,23,42,.12)}
+.landing .cta a.primary{background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border-color:transparent}
+.landing .cta a:hover{text-decoration:none;box-shadow:0 6px 16px rgba(15,23,42,.12)}
 @media (max-width:1000px){
   .layout{grid-template-columns:1fr}
   .sidebar{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
@@ -170,7 +144,7 @@ tbody tr:last-child td{border-bottom:0}
   .landing h1{font-size:30px}
 }
 @media print{
-  .topbar,.sidebar,.totop,.versions{display:none}
+  .topbar,.sidebar,.totop{display:none}
   .layout{display:block}
   .content{max-width:none;padding:0}
   pre{white-space:pre-wrap}
@@ -179,10 +153,9 @@ tbody tr:last-child td{border-bottom:0}
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="../" title="返回版本选择"><span class="dot"></span>Ovi-Agent<span class="tag">Python 版</span></a>
+  <a class="brand" href="../" title="Ovi-Agent 文档"><span class="dot"></span>Ovi-Agent<span class="tag">项目文档</span></a>
   <div class="spacer"></div>
-  <div class="versions"><a class="active" href="../python/">Python</a><a class="" href="https://blankbrains.github.io/Ovi-Agent-Java/" target="_blank" rel="noopener">Java ↗</a></div>
-  <a class="gh" target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">GitHub 仓库</a>
+  <nav class="nav"><a class="" href="../python/">项目文档</a><a href="../#architecture">架构图</a><a target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">GitHub</a></nav>
 </header>
 
 <div class="layout">
@@ -320,12 +293,12 @@ tbody tr:last-child td{border-bottom:0}
 
   </aside>
   <main class="content">
-<h1 id="ovi-agent-长任务自进化桌面-ai-agent-harnesspython-版">Ovi-Agent 长任务自进化桌面 AI Agent Harness（Python 版）</h1>
+<h1 id="ovi-agent-长任务自进化桌面-ai-agent-harness">Ovi-Agent 长任务自进化桌面 AI Agent Harness</h1>
 <blockquote>
 <p><strong>写给第一次接触这个项目的人。</strong> 这份文档假设你只懂一点点编程，不认识 Agent、RPC、SQLite、MCP 也没关系——每个名词第一次出现时都会用大白话解释，并尽量配一张图。读完你应该能回答三个问题：<strong>它是什么、为什么这样设计、代码里每一块在干什么。</strong></p>
 <p>阅读顺序建议：先读「一、二」建立概念 → 再看「六、七、八」理解骨架 → 然后「四、九~十五」逐个模块深入 → 最后「十六、十七」用来复习和面试。</p>
 <p>全文配 <strong>30 张彩色分层架构图</strong>（<code>docs/diagrams/*.svg</code>，每张图下面都有文字说明），其中 6 张是专门给新手的导览图（<code>beginner-*.svg</code>）。</p>
-<p>本仓库为 <strong>Python 版</strong>（<code>backend/ovi_agent/</code>，FastAPI + uvicorn + aiosqlite）。Java 版（Spring Boot 3 + Java 17）位于独立仓库 <a target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent-Java"><code>blankbrains/Ovi-Agent-Java</code></a>，<a href="https://blankbrains.github.io/Ovi-Agent-Java/">独立文档站</a>；两版对外契约一致：70 个 RPC 方法、4 个 HTTP/WS 端点、SQLite schema v6、<code>OVI_AGENT_*</code> 环境变量。</p>
+<p>技术栈：Python 3.11+、FastAPI + uvicorn、aiosqlite、SQLite schema v6（21 张表 + FTS5）、Electron 桌面端。</p>
 </blockquote>
 <hr />
 <h2 id="一项目简介与新手导览">一、项目简介与新手导览</h2>
@@ -1765,7 +1738,7 @@ A：新增工具或 MCP；新增记忆/Wiki 来源类型；扩展 RSI 执行引�
 </tbody>
 </table>
 <hr />
-<p><em>本文档基于 Ovi-Agent Python 版当前仓库实现整理，所有名称、变量、路径均使用项目现名（Ovi-Agent / OVI_AGENT_</em> / ovi_agent / ovi-agent）。*</p>
+<p><em>本文档基于 Ovi-Agent 当前仓库实现整理，所有名称、变量、路径均使用项目现名（Ovi-Agent / OVI_AGENT_</em> / ovi_agent / ovi-agent）。*</p>
   </main>
 </div>
 <button class="totop" aria-label="回到顶部" title="回到顶部">↑</button>
