@@ -181,6 +181,35 @@ async def test_model_requests_are_durable_and_tool_activation_survives_checkpoin
     assert requests[1]["request"]["messages"] == calls[1][0]
 
 
+async def test_empty_tool_output_is_sent_as_empty_string_not_null(app, monkeypatch):
+    """工具成功但输出为空时，tool 消息的 content 必须是空字符串；null 会被网关拒绝（400）。"""
+    conversation = (await app.conversation_create({}))["conversation"]
+    await app._add_message(conversation["id"], {"role": "user", "content": "List the empty workspace"})
+    run = await app._new_run(conversation["id"], "List the empty workspace", "normal")
+    seen: list[list[dict]] = []
+
+    async def fake_complete(_self, messages, extra_tools, base_tools, **_kwargs):
+        seen.append(deepcopy(messages))
+        if len(seen) == 1:
+            return ModelReply(content="", reasoning=None, tool_calls=[{
+                "id": "list-1", "name": "list_files", "arguments": {"path": "."},
+            }], usage={"input_tokens": 10, "output_tokens": 2, "total_tokens": 12})
+        return ModelReply(content="The workspace is empty", reasoning=None, tool_calls=[], usage={
+            "input_tokens": 12, "output_tokens": 4, "total_tokens": 16,
+        })
+
+    async def no_post_run(*_args):
+        return None
+
+    monkeypatch.setattr("ovi_agent.application.ModelClient.complete", fake_complete)
+    monkeypatch.setattr(app, "_post_run", no_post_run)
+    await app._execute_run(run)
+    tool_messages = [m for m in seen[1] if m.get("role") == "tool"]
+    assert len(tool_messages) == 1
+    assert tool_messages[0]["content"] == ""
+    assert tool_messages[0]["content"] is not None
+
+
 async def test_model_test_never_sends_saved_key_to_custom_endpoint(app, monkeypatch):
     async def unexpected_complete(*_args, **_kwargs):
         pytest.fail("custom endpoint received saved key")

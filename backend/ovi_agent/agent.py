@@ -525,10 +525,8 @@ class ModelClient:
         on_reasoning_delta: DeltaSink | None,
     ) -> ModelReply:
         request_body = {**body, "stream": True}
-        # Some OpenAI-compatible gateways (including older DashScope/Qwen
-        # deployments) reject stream_options even though their SSE stream is valid.
-        provider = str(self.config.get("provider") or self.settings.provider).lower()
-        if provider not in {"qwen"} and "dashscope" not in base_url.lower():
+        # 仅 DashScope 网关会拒绝 stream_options；其它 OpenAI 兼容网关保留以获取流式 usage。
+        if "dashscope" not in base_url.lower():
             request_body["stream_options"] = {"include_usage": True}
         text_parts: list[str] = []
         reasoning_parts: list[str] = []

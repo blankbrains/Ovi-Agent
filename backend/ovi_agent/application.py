@@ -1006,7 +1006,7 @@ class Application:
                             pass
                     tool_message = {
                         "role": "tool",
-                        "content": output or error,
+                        "content": output or error or "",
                         "name": call["name"],
                         "tool_call_id": call["id"],
                     }

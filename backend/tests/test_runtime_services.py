@@ -98,7 +98,8 @@ async def test_existing_messages_are_indexed_during_database_upgrade(tmp_path: P
         connection.execute("PRAGMA user_version=1")
     upgraded = Database(path)
     await upgraded.initialize()
-    rows = await upgraded.fetchall("SELECT rowid FROM messages_fts WHERE content LIKE '%星球%'")
+    # external-content FTS5 在 SQLite < 3.41 不支持对 FTS 表做 LIKE 扫描；与会话搜索一致走 MATCH。
+    rows = await upgraded.fetchall("SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?", ('"历史星球"',))
     assert [row["rowid"] for row in rows] == [1]
 
 
