@@ -2,6 +2,12 @@
 
 一套从零实现的长任务本地 AI Agent Harness。它提供 Electron 桌面工作区、Python Host、JSON-RPC 通信、长期运行管理、审批、自动化、交付物、记忆、扩展能力。
 
+- 仓库：https://github.com/blankbrains/Ovi-Agent （Python 版，本仓库）
+- 文档站：https://blankbrains.github.io/Ovi-Agent/ （Python 版文档：`/python/`）
+- Java 版（Spring Boot 3 + Java 17，独立仓库）：https://github.com/blankbrains/Ovi-Agent-Java ｜ 文档站：https://blankbrains.github.io/Ovi-Agent-Java/
+
+两版对外契约一致：**70 个 RPC 方法**、`GET /health` / `GET /artifacts/{id}/content` / `GET /computer/screenshots/{id}.png`、SQLite schema v6（21 张表 + FTS5）、`OVI_AGENT_*` 环境变量、行为不变量，桌面端 `desktop/` 无需改动。
+
 ## 功能
 
 - 对话与多步工具执行，支持流式回答、推理片段、工具状态、普通模式和无副作用计划模式

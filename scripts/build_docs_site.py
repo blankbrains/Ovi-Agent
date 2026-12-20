@@ -24,6 +24,9 @@ import markdown
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
+JAVA_REPO = "https://github.com/blankbrains/Ovi-Agent-Java"
+JAVA_SITE = "https://blankbrains.github.io/Ovi-Agent-Java/"
+
 VERSIONS = [
     {
         "key": "python",
@@ -33,15 +36,19 @@ VERSIONS = [
         "status": "当前实现",
         "badge": "stable",
         "desc": "FastAPI + uvicorn + aiosqlite 后端，与现有桌面端配套，功能完整。",
+        "external": False,
     },
     {
         "key": "java",
         "label": "Java 版",
         "short": "Java",
-        "source": DOCS / "java" / "PROJECT_GUIDE.md",
-        "status": "移植中",
-        "badge": "wip",
-        "desc": "Java 21 后端移植版本，保持 JSON-RPC 2.0 / 68 个方法 / SQLite schema v6 契约 1:1 兼容。",
+        "source": None,
+        "status": "独立仓库",
+        "badge": "stable",
+        "desc": "Spring Boot 3 + Java 17 + sqlite-jdbc 后端；独立仓库与独立文档站，同一套 RPC 契约（70 个方法 / SQLite schema v6）。",
+        "external": True,
+        "repo": JAVA_REPO,
+        "site": JAVA_SITE,
     },
 ]
 
@@ -280,11 +287,14 @@ JS = """
 # shared pieces
 # --------------------------------------------------------------------------- #
 def version_switcher(active: str, prefix: str) -> str:
-    """Version pills; `prefix` is '' on the landing page and '../' inside a version."""
+    """Version pills; external editions link to their own site."""
     links = []
     for item in VERSIONS:
         cls = "active" if item["key"] == active else ""
-        links.append(f'<a class="{cls}" href="{prefix}{item["key"]}/">{item["short"]}</a>')
+        if item.get("external"):
+            links.append(f'<a class="{cls}" href="{item["site"]}" target="_blank" rel="noopener">{item["short"]} ↗</a>')
+        else:
+            links.append(f'<a class="{cls}" href="{prefix}{item["key"]}/">{item["short"]}</a>')
     return '<div class="versions">' + "".join(links) + "</div>"
 
 
@@ -355,6 +365,42 @@ def render_doc(version: dict) -> str:
 """
 
 
+def render_redirect(version: dict) -> str:
+    """Stub page for an edition that lives in its own repository."""
+    return f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ovi-Agent 项目文档 · {version["label"]}</title>
+<meta http-equiv="refresh" content="0; url={version["site"]}">
+<meta name="description" content="Ovi-Agent {version["label"]} 文档位于独立站点。">
+<style>{CSS}</style>
+</head>
+<body>
+{topbar(version["label"], version["key"], "../")}
+<div class="placeholder">
+  <div class="logo"></div>
+  <h1>{version["label"]} · 独立仓库与独立文档站</h1>
+  <p>{version["desc"]}</p>
+  <div class="box">
+    <b>地址</b>
+    <ul>
+      <li>文档站：<a target="_blank" rel="noopener" href="{version["site"]}">{version["site"]}</a></li>
+      <li>源码仓库：<a target="_blank" rel="noopener" href="{version["repo"]}">{version["repo"]}</a></li>
+    </ul>
+    <div class="note">本页仅做跳转；{version["label"]}的代码、文档与站点均在独立仓库维护。</div>
+  </div>
+  <div class="btns">
+    <a class="btn primary" href="{version["site"]}" target="_blank" rel="noopener">前往 {version["label"]}文档站 ↗</a>
+    <a class="btn" href="../python/">查看 Python 版文档</a>
+  </div>
+</div>
+</body>
+</html>
+"""
+
+
 def render_placeholder(version: dict) -> str:
     other = next(v for v in VERSIONS if v["key"] != version["key"])
     return f"""<!doctype html>
@@ -397,11 +443,17 @@ def render_placeholder(version: dict) -> str:
 def render_landing() -> str:
     cards = []
     for item in VERSIONS:
-        has_doc = item["source"].is_file()
         badge = f'<span class="badge {item["badge"]}">{item["status"]}</span>'
-        go = "查看文档 →" if has_doc else "查看占位页 →"
+        if item.get("external"):
+            href = item["site"]
+            target = ' target="_blank" rel="noopener"'
+            go = "前往 Java 版文档站 ↗"
+        else:
+            href = f'{item["key"]}/'
+            target = ""
+            go = "查看文档 →"
         cards.append(
-            f'<a class="vcard" href="{item["key"]}/">'
+            f'<a class="vcard" href="{href}"{target}>'
             f'<div class="head"><span class="name">{item["label"]}</span>{badge}</div>'
             f'<p class="desc">{item["desc"]}</p>'
             f'<div class="go">{go}</div>'
@@ -435,8 +487,9 @@ def render_landing() -> str:
     {"".join(cards)}
   </div>
   <div class="foot">
-    同一地址切换版本：<code>/python/</code> 与 <code>/java/</code> ｜ 图表资源 <code>/diagrams/</code> 两版共用<br>
-    <a target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">源码仓库</a>
+    本仓库：<a target="_blank" rel="noopener" href="https://github.com/blankbrains/Ovi-Agent">blankbrains/Ovi-Agent</a>（Python 版）｜
+    Java 版：<a target="_blank" rel="noopener" href="{JAVA_REPO}">blankbrains/Ovi-Agent-Java</a>（<a target="_blank" rel="noopener" href="{JAVA_SITE}">独立文档站</a>）<br>
+    图表资源 <code>/diagrams/</code>
   </div>
 </div>
 </body>
@@ -455,10 +508,10 @@ def main() -> int:
     write_page(DOCS / "index.html", render_landing())
     # one page per version
     for version in VERSIONS:
-        if version["source"].is_file():
-            html = render_doc(version)
+        if version.get("external"):
+            html = render_redirect(version)
         else:
-            html = render_placeholder(version)
+            html = render_doc(version)
         write_page(DOCS / version["key"] / "index.html", html)
     return 0
 
