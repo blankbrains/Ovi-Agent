@@ -469,6 +469,28 @@ class Application:
     async def conversation_delete(self, params: dict[str, Any]) -> dict[str, bool]:
         cid = str(required(params, "conversation_id"))
         await self._require_conversation(cid)
+        # 先停止并等待该会话的运行中 Run，避免删除后执行循环仍往已消失的会话写消息。
+        for rid, task in list(self.running.items()):
+            if task.done():
+                continue
+            run = await self.db.fetchone("SELECT conversation_id FROM runs WHERE id=?", (rid,))
+            if run and run["conversation_id"] == cid:
+                task.cancel()
+                try:
+                    await task
+                except (asyncio.CancelledError, RpcFault):
+                    pass
+        # 尚未开始执行的 pending Run 不再启动，直接标记取消，避免恢复后因会话已删除而失败。
+        await self.db.execute(
+            "UPDATE runs SET status='cancelled',stop_reason='conversation_deleted',updated_at=?,completed_at=? "
+            "WHERE conversation_id=? AND status='pending'",
+            (now(), now(), cid),
+        )
+        await self.db.execute("UPDATE runs SET conversation_id=NULL WHERE conversation_id=?", (cid,))
+        await self.db.execute("UPDATE tasks SET data_json=json_set(data_json,'$.owner_conversation_id',NULL),updated_at=? WHERE json_extract(data_json,'$.owner_conversation_id')=?", (now(), cid))
+        await self.db.execute("DELETE FROM kv WHERE key=?", (f"conversation_summary:{cid}",))
+        await self.db.execute("DELETE FROM permission_rules WHERE scope='conversation' AND scope_id=?", (cid,))
+        await self.db.execute("UPDATE automations SET data_json=json_set(data_json,'$.conversation_id',NULL),updated_at=? WHERE json_extract(data_json,'$.conversation_id')=?", (now(), cid))
         await self.db.execute("DELETE FROM conversations WHERE id=?", (cid,))
         return {"deleted": True}
 
@@ -1362,6 +1384,8 @@ class Application:
         old = (await self.run_get(params))["run"]
         if old["status"] not in {"failed", "cancelled", "interrupted"}:
             raise RpcFault(-32001, "Run is not recoverable")
+        if not old["conversation_id"]:
+            raise RpcFault(-32001, "Run conversation was deleted; recovery is unavailable")
         checkpoint = await self.checkpoints.get(old["id"])
         if checkpoint is None:
             raise RpcFault(-32001, "Run has no recoverable checkpoint")

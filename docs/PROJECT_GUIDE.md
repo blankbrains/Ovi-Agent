@@ -111,7 +111,7 @@
 - [十六、代码阅读顺序](#十六代码阅读顺序)
   - [1. 推荐阅读路线](#1-推荐阅读路线)
   - [2. 目录职责](#2-目录职责)
-  - [3. 测试地图：96 个用例分布](#3-测试地图96-个用例分布)
+  - [3. 测试地图：98 个用例分布](#3-测试地图98-个用例分布)
 - [十七、项目面经](#十七项目面经)
 - [附录：架构图索引](#附录架构图索引)
 
@@ -193,7 +193,7 @@
   - 设计分层上下文预算与压缩策略（工具结果截断、滚动摘要、预算计算与 Trace 指标）；实现长期记忆（SQLite FTS5 + 向量 RRF 融合 + Markdown 持久化）、核心记忆、项目 Wiki 与 Task Spec 的候选-审核-版本化治理。
   - 实现人类门控的 Skill 自进化（RSI）：成功轨迹提炼候选 → 审核 → 开发/回归/留出三阶段评测 → 统计检验与消融归因 → 发布/回滚；提供 fixture/runtime/docker 三种受控执行环境。
   - 实现权限审批模型（作用域 + HMAC 参数绑定）、macOS Seatbelt 沙箱与进程环境白名单、SSRF 防护、密钥 Keychain/DPAPI 存储；通过 Docker 容器化支持 SWE-bench/FeatureBench 基准评测。
-- **成果**：后端 96 个用例（95 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 部署与真实基准评测。
+- **成果**：后端 98 个用例（97 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 部署与真实基准评测。
 
 ## 二、前置知识（名词解释）
 
@@ -248,7 +248,7 @@
 
 1. **契约先行**：先冻结对外契约——70 个 RPC 方法（名称/参数/返回 JSON 结构）、4 个 HTTP/WS 端点、SQLite schema v6（21 张表 + FTS5 + 触发器）、`OVI_AGENT_*` 环境变量、行为不变量（预算三级、压缩闸门、审批 HMAC、沙箱、检查点恢复、自动化幂等、候选审核、RSI 门槛）。
 2. **清晰分层**：`database.py`（持久化）→ 各服务模块（策略与服务）→ `agent.py`（模型与工具边界）→ `skill_*.py`（自进化）→ `application.py`（编排与 70 个 RPC）→ `server.py`（传输）。
-3. **行为测试**：`backend/tests/` 的 10 个测试文件覆盖不变量，pytest 收集 96 个用例（95 passed / 1 skipped）。
+3. **行为测试**：`backend/tests/` 的 10 个测试文件覆盖不变量，pytest 收集 98 个用例（97 passed / 1 skipped）。
 4. **可部署**：支持 Docker Compose 启动；容器内数据目录 `/var/lib/ovi-agent/`，端口 `8765`。
 5. **模型接入可配置**：支持任一 OpenAI Chat Completions 兼容网关与 Anthropic Messages；主模型与反思/维护/摘要/技能学习四类辅助角色可分别指定 provider 与模型，凭据只存系统密钥链或环境变量。
 
@@ -334,7 +334,7 @@
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python -m pytest          # 96 个用例（95 passed / 1 skipped）
+.\.venv\Scripts\python -m pytest          # 98 个用例（97 passed / 1 skipped）
 ```
 
 **第 2 步：配置模型**（环境变量或桌面端设置页，二选一；也可以在项目根目录 `.env` 里写）
@@ -1629,9 +1629,9 @@ for row in rows:
 | `desktop/src/`、`desktop/electron/` | 桌面 UI、RPC 客户端、主进程与审批窗口 |
 | `native/macos-computer-helper/` | Swift 电脑操作辅助进程 |
 
-### 3. 测试地图：96 个用例分布
+### 3. 测试地图：98 个用例分布
 
-![测试地图：96 个 pytest 用例分布](diagrams/beginner-tests.svg)
+![测试地图：98 个 pytest 用例分布](diagrams/beginner-tests.svg)
 
 *图：测试地图：核心不变量 29 个 + RPC 与端到端 23 个 + Skill/RSI 19 个 + 其他 23 个*
 
@@ -1639,7 +1639,7 @@ for row in rows:
 
 | 测试文件 | 用例数 | 测什么 |
 |---|---|---|
-| `test_application.py` | 24 | 70 个 RPC 契约、审批单次使用与取消清理、中断恢复、自动化、用量与 trace |
+| `test_application.py` | 26 | 70 个 RPC 契约、审批单次使用与取消清理、会话删除断引用、中断恢复、自动化、用量与 trace |
 | `test_runtime_services.py` | 29 | 预算三级、压缩闸门、审批 HMAC、沙箱、检查点、记忆/Wiki/Task、数据库升级 |
 | `test_skill_rsi.py` | 15 | RSI 单点编辑、消融、统计决策、留出集防泄漏、`winner_hash` 复核 |
 | `test_skill_p0.py` | 4 | Skill 分析统计、指纹、候选审核 |
@@ -1649,7 +1649,7 @@ for row in rows:
 | `test_server.py` | 4 | 内置前端静态资源、Origin 校验、HTTP 端点、Host 白名单推导 |
 | `test_mcp_integration.py` | 1 | MCP stdio 真实子进程集成 |
 | `test_skill_auto.py` | 2 | 重复成功轨迹 → Skill 候选、永不自动启用 |
-| 合计 | **96**（95 passed / 1 skipped） | 运行：`cd backend && python -m pytest` |
+| 合计 | **98**（97 passed / 1 skipped） | 运行：`cd backend && python -m pytest` |
 
 ## 十七、项目面经
 
@@ -1715,7 +1715,7 @@ A：新增工具或 MCP；新增记忆/Wiki 来源类型；扩展 RSI 执行引�
 | `beginner-flow.svg` | 首次对话：前端/Host 双侧流程、返回字段、三种协议 | 8.1 |
 | `beginner-tables.svg` | SQLite 21 张表分组 | 6.1 |
 | `beginner-rpc.svg` | 70 个 RPC 方法 12 组 | 6.2 |
-| `beginner-tests.svg` | 96 个 pytest 用例分布 | 16.3 |
+| `beginner-tests.svg` | 98 个 pytest 用例分布 | 16.3 |
 
 ### 模块架构图（24 张）
 

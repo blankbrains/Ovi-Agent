@@ -279,7 +279,7 @@ tbody tr:last-child td{border-bottom:0}
 <li><a href="#十六代码阅读顺序">十六、代码阅读顺序</a><ul>
 <li><a href="#1-推荐阅读路线">1. 推荐阅读路线</a></li>
 <li><a href="#2-目录职责">2. 目录职责</a></li>
-<li><a href="#3-测试地图96-个用例分布">3. 测试地图：96 个用例分布</a></li>
+<li><a href="#3-测试地图98-个用例分布">3. 测试地图：98 个用例分布</a></li>
 </ul>
 </li>
 <li><a href="#十七项目面经">十七、项目面经</a></li>
@@ -463,7 +463,7 @@ tbody tr:last-child td{border-bottom:0}
 <li>设计分层上下文预算与压缩策略（工具结果截断、滚动摘要、预算计算与 Trace 指标）；实现长期记忆（SQLite FTS5 + 向量 RRF 融合 + Markdown 持久化）、核心记忆、项目 Wiki 与 Task Spec 的候选-审核-版本化治理。</li>
 <li>实现人类门控的 Skill 自进化（RSI）：成功轨迹提炼候选 → 审核 → 开发/回归/留出三阶段评测 → 统计检验与消融归因 → 发布/回滚；提供 fixture/runtime/docker 三种受控执行环境。</li>
 <li>实现权限审批模型（作用域 + HMAC 参数绑定）、macOS Seatbelt 沙箱与进程环境白名单、SSRF 防护、密钥 Keychain/DPAPI 存储；通过 Docker 容器化支持 SWE-bench/FeatureBench 基准评测。</li>
-<li><strong>成果</strong>：后端 96 个用例（95 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 部署与真实基准评测。</li>
+<li><strong>成果</strong>：后端 98 个用例（97 passed / 1 skipped）+ 前端 14 个用例与静态检查全部通过；支持 Docker Compose 部署与真实基准评测。</li>
 </ul>
 <h2 id="二前置知识名词解释">二、前置知识（名词解释）</h2>
 <blockquote>
@@ -538,7 +538,7 @@ tbody tr:last-child td{border-bottom:0}
 <ol>
 <li><strong>契约先行</strong>：先冻结对外契约——70 个 RPC 方法（名称/参数/返回 JSON 结构）、4 个 HTTP/WS 端点、SQLite schema v6（21 张表 + FTS5 + 触发器）、<code>OVI_AGENT_*</code> 环境变量、行为不变量（预算三级、压缩闸门、审批 HMAC、沙箱、检查点恢复、自动化幂等、候选审核、RSI 门槛）。</li>
 <li><strong>清晰分层</strong>：<code>database.py</code>（持久化）→ 各服务模块（策略与服务）→ <code>agent.py</code>（模型与工具边界）→ <code>skill_*.py</code>（自进化）→ <code>application.py</code>（编排与 70 个 RPC）→ <code>server.py</code>（传输）。</li>
-<li><strong>行为测试</strong>：<code>backend/tests/</code> 的 10 个测试文件覆盖不变量，pytest 收集 96 个用例（95 passed / 1 skipped）。</li>
+<li><strong>行为测试</strong>：<code>backend/tests/</code> 的 10 个测试文件覆盖不变量，pytest 收集 98 个用例（97 passed / 1 skipped）。</li>
 <li><strong>可部署</strong>：支持 Docker Compose 启动；容器内数据目录 <code>/var/lib/ovi-agent/</code>，端口 <code>8765</code>。</li>
 <li><strong>模型接入可配置</strong>：支持任一 OpenAI Chat Completions 兼容网关与 Anthropic Messages；主模型与反思/维护/摘要/技能学习四类辅助角色可分别指定 provider 与模型，凭据只存系统密钥链或环境变量。</li>
 </ol>
@@ -635,7 +635,7 @@ tbody tr:last-child td{border-bottom:0}
 <pre><code class="language-powershell">cd backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python -m pytest          # 96 个用例（95 passed / 1 skipped）
+.\.venv\Scripts\python -m pytest          # 98 个用例（97 passed / 1 skipped）
 </code></pre>
 <p><strong>第 2 步：配置模型</strong>（环境变量或桌面端设置页，二选一；也可以在项目根目录 <code>.env</code> 里写）</p>
 <pre><code class="language-bash">export OVI_AGENT_PROVIDER=qwen
@@ -2003,8 +2003,8 @@ for row in rows:
 </tr>
 </tbody>
 </table>
-<h3 id="3-测试地图96-个用例分布">3. 测试地图：96 个用例分布</h3>
-<p><img alt="测试地图：96 个 pytest 用例分布" src="../diagrams/beginner-tests.svg" /></p>
+<h3 id="3-测试地图98-个用例分布">3. 测试地图：98 个用例分布</h3>
+<p><img alt="测试地图：98 个 pytest 用例分布" src="../diagrams/beginner-tests.svg" /></p>
 <p class="caption">图：测试地图：核心不变量 29 个 + RPC 与端到端 23 个 + Skill/RSI 19 个 + 其他 23 个</p>
 <p><strong>按文件分布</strong>：</p>
 <table>
@@ -2018,8 +2018,8 @@ for row in rows:
 <tbody>
 <tr>
 <td><code>test_application.py</code></td>
-<td>24</td>
-<td>70 个 RPC 契约、审批单次使用与取消清理、中断恢复、自动化、用量与 trace</td>
+<td>26</td>
+<td>70 个 RPC 契约、审批单次使用与取消清理、会话删除断引用、中断恢复、自动化、用量与 trace</td>
 </tr>
 <tr>
 <td><code>test_runtime_services.py</code></td>
@@ -2068,7 +2068,7 @@ for row in rows:
 </tr>
 <tr>
 <td>合计</td>
-<td><strong>96</strong>（95 passed / 1 skipped）</td>
+<td><strong>98</strong>（97 passed / 1 skipped）</td>
 <td>运行：<code>cd backend &amp;&amp; python -m pytest</code></td>
 </tr>
 </tbody>
@@ -2147,7 +2147,7 @@ A：新增工具或 MCP；新增记忆/Wiki 来源类型；扩展 RSI 执行引�
 </tr>
 <tr>
 <td><code>beginner-tests.svg</code></td>
-<td>96 个 pytest 用例分布</td>
+<td>98 个 pytest 用例分布</td>
 <td>16.3</td>
 </tr>
 </tbody>

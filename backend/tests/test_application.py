@@ -150,6 +150,69 @@ async def test_session_search_finds_other_conversations_and_tracks_deletion(app)
     assert (await app.conversation_search({"query": "星球"}))["matches"] == []
 
 
+async def test_conversation_delete_detaches_runs_and_related_state(app):
+    conversation = (await app.conversation_create({"title": "Detach"}))["conversation"]
+    cid = conversation["id"]
+    await app._add_message(cid, {"role": "user", "content": "hello"})
+    run = await app._new_run(cid, "hello", "normal")
+    await app.db.execute("UPDATE runs SET status='completed' WHERE id=?", (run["id"],))
+    task = await app.task_service.create(
+        title="Plan", goal="Goal", description="D", steps=[{"title": "Step 1"}],
+        conversation_id=cid, run_id=run["id"], status="active",
+    )
+    await app.db.set_json(f"conversation_summary:{cid}", {"summary": "old"})
+    await app.checkpoints.save(run_id=run["id"], conversation_id=cid, sequence=1, state={"model_messages": [], "usage": {}, "next_step": 2})
+    await app.db.execute(
+        "INSERT INTO permission_rules(id,tool_name,effect,scope,scope_id,matcher_json,description,created_at) "
+        "VALUES(?,?,?,?,?,?,?,?)",
+        ("rule-1", "shell", "allow", "conversation", cid, "{}", "test", now()),
+    )
+    automation = (await app.automation_create({"title": "Auto", "prompt": "p", "kind": "interval", "interval_seconds": 3600, "timezone": "UTC", "conversation_id": cid}))["automation"]
+    assert (await app.conversation_get({"conversation_id": cid}))["messages"]
+    await app.conversation_delete({"conversation_id": cid})
+    with pytest.raises(RpcFault):
+        await app.conversation_get({"conversation_id": cid})
+    assert (await app.run_list({"limit": 10}))["runs"][0]["conversation_id"] is None
+    assert await app.db.get_json(f"conversation_summary:{cid}", None) is None
+    rules = await app.db.fetchall("SELECT 1 FROM permission_rules WHERE scope='conversation' AND scope_id=?", (cid,))
+    assert rules == []
+    detached_task = await app.task_service.get(task["id"])
+    assert detached_task["owner_conversation_id"] is None
+    detached_auto = (await app.automation_get({"automation_id": automation["id"]}))["automation"]
+    assert detached_auto["conversation_id"] is None
+    checkpoint = await app.checkpoints.get(run["id"])
+    assert checkpoint is not None and checkpoint["state"]["next_step"] == 2
+    with pytest.raises(RpcFault) as error:
+        await app.run_recover({"run_id": run["id"]})
+    assert error.value.code == -32001
+    trace = await app.trace_get({"run_id": run["id"]})
+    assert trace["trace"]["conversation_id"] is None
+
+
+async def test_conversation_delete_cancels_running_task(app):
+    conversation = (await app.conversation_create({"title": "Running"}))["conversation"]
+    cid = conversation["id"]
+    run = await app._new_run(cid, "work", "normal")
+    started = asyncio.Event()
+
+    async def fake_execute(target, recovery_state=None, **_kwargs):
+        started.set()
+        await asyncio.sleep(30)
+
+    original = app._execute_run
+    app._execute_run = fake_execute
+    try:
+        task = asyncio.create_task(app._execute_run(run))
+        app.running[run["id"]] = task
+        await started.wait()
+        await app.conversation_delete({"conversation_id": cid})
+        assert task.done()
+        row = await app.db.fetchone("SELECT conversation_id FROM runs WHERE id=?", (run["id"],))
+        assert row["conversation_id"] is None
+    finally:
+        app._execute_run = original
+
+
 async def test_model_requests_are_durable_and_tool_activation_survives_checkpoint(app, monkeypatch):
     conversation = (await app.conversation_create({}))["conversation"]
     await app._add_message(conversation["id"], {"role": "user", "content": "Find memory tools"})
@@ -410,25 +473,19 @@ async def test_approval_is_single_use(app):
 async def test_cancelled_run_leaves_no_pending_approval(app):
     conversation = (await app.conversation_create({}))["conversation"]
     run = await app._new_run(conversation["id"], "Run a command", "normal")
-    task = asyncio.create_task(app._execute_run(run))
-    app.running[run["id"]] = task
     waiter = asyncio.create_task(app._request_approval(run["id"], "call-1", {"command": "echo hi", "tool_name": "shell"}, "test"))
     for _ in range(50):
         if (await app.approval_list({"status": "pending"}))["approvals"]:
             break
         await asyncio.sleep(0.01)
     assert (await app.approval_list({"status": "pending"}))["approvals"]
-    task.cancel()
-    try:
-        await task
-    except (asyncio.CancelledError, RpcFault):
-        pass
+    await app.run_cancel({"run_id": run["id"]})
+    assert (await app.approval_list({"status": "pending"}))["approvals"] == []
     waiter.cancel()
     try:
         await waiter
     except asyncio.CancelledError:
         pass
-    assert (await app.approval_list({"status": "pending"}))["approvals"] == []
 
 
 async def test_skill_and_mcp_management(app):
