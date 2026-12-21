@@ -53,6 +53,19 @@ def required(params: dict[str, Any], key: str) -> Any:
     return value
 
 
+def int_param(params: dict[str, Any], key: str, default: int) -> int:
+    """把客户端传入的整数参数宽松转换为 int；非法值回退默认值，与 Java 版 intParam 对齐。"""
+    value = params.get(key)
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return default
+    try:
+        return int(float(str(value).strip()))
+    except (TypeError, ValueError):
+        return default
+
+
 def title_from_first_message(content: str) -> str:
     first_line = next((line.strip() for line in content.splitlines() if line.strip()), "")
     title = re.sub(r"\s+", " ", first_line)
@@ -395,7 +408,7 @@ class Application:
         }
 
     async def conversation_list(self, params: dict[str, Any]) -> dict[str, Any]:
-        limit = max(1, min(int(params.get("limit", 50)), 200))
+        limit = max(1, min(int_param(params, "limit", 50), 200))
         rows = await self.db.fetchall(
             "SELECT c.*,COUNT(m.id) AS n FROM conversations c LEFT JOIN messages m ON m.conversation_id=c.id "
             "GROUP BY c.id ORDER BY c.updated_at DESC LIMIT ?",
@@ -436,7 +449,7 @@ class Application:
         query = str(required(params, "query")).strip()
         if not query:
             raise RpcFault(-32602, "Search query is empty")
-        limit = max(1, min(int(params.get("limit", 20)), 100))
+        limit = max(1, min(int_param(params, "limit", 20), 100))
         if len(query) >= 3:
             rows = await self.db.fetchall(
                 "SELECT m.id AS message_id,m.conversation_id,c.title,m.role,m.content,m.created_at "
@@ -1347,7 +1360,7 @@ class Application:
             clauses.append("status=?")
             values.append(params["status"])
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
-        values.append(max(1, min(int(params.get("limit", 100)), 500)))
+        values.append(max(1, min(int_param(params, "limit", 100), 500)))
         rows = await self.db.fetchall(f"SELECT * FROM runs{where} ORDER BY created_at DESC LIMIT ?", tuple(values))
         return {"runs": [self._run(r) for r in rows]}
 
@@ -1521,12 +1534,12 @@ class Application:
         if status:
             rows = await self.db.fetchall(
                 "SELECT data_json FROM approvals WHERE status=? ORDER BY created_at DESC LIMIT ?",
-                (status, int(params.get("limit", 50))),
+                (status, max(1, min(int_param(params, "limit", 50), 500))),
             )
         else:
             rows = await self.db.fetchall(
                 "SELECT data_json FROM approvals ORDER BY created_at DESC LIMIT ?",
-                (int(params.get("limit", 50)),),
+                (max(1, min(int_param(params, "limit", 50), 500)),),
             )
         return {"approvals": [loads(r["data_json"], {}) for r in rows]}
 
@@ -1680,7 +1693,7 @@ class Application:
                 clauses.append(f"json_extract(data_json, '$.{key}')=?")
                 values.append(str(params[key]))
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
-        values.append(max(1, min(int(params.get("limit", 50)), 500)))
+        values.append(max(1, min(int_param(params, "limit", 50), 500)))
         rows = await self.db.fetchall(
             f"SELECT data_json FROM artifacts{where} ORDER BY created_at DESC LIMIT ?",
             tuple(values),
@@ -1711,7 +1724,7 @@ class Application:
 
     async def task_list(self, params: dict[str, Any]) -> dict[str, Any]:
         tasks = await self.task_service.list(
-            limit=max(1, min(int(params.get("limit", 100)), 500)),
+            limit=max(1, min(int_param(params, "limit", 100), 500)),
             status=params.get("status"),
             conversation_id=params.get("conversation_id"),
         )
@@ -1893,7 +1906,10 @@ class Application:
             except ValueError as exc:
                 raise RpcFault(-32602, "run_at must be an ISO datetime") from exc
         if schedule["kind"] == "interval":
-            seconds = int(schedule.get("interval_seconds") or 0)
+            try:
+                seconds = int(schedule.get("interval_seconds") or 0)
+            except (TypeError, ValueError) as exc:
+                raise RpcFault(-32602, "interval_seconds must be a positive integer") from exc
             if seconds < 1:
                 raise RpcFault(-32602, "interval_seconds must be positive")
             return (parse(base) + timedelta(seconds=seconds)).isoformat().replace("+00:00", "Z")
@@ -1906,7 +1922,10 @@ class Application:
         except Exception as exc:
             raise RpcFault(-32602, "timezone must be a valid IANA timezone") from exc
         local_base = parse(base).astimezone(timezone)
-        next_local = croniter(schedule["cron_expr"], local_base).get_next(datetime)
+        try:
+            next_local = croniter(schedule["cron_expr"], local_base).get_next(datetime)
+        except Exception as exc:
+            raise RpcFault(-32602, f"Invalid cron expression: {exc}") from exc
         if next_local.tzinfo is None:
             next_local = next_local.replace(tzinfo=timezone)
         return next_local.astimezone(UTC).isoformat().replace("+00:00", "Z")
@@ -2643,7 +2662,11 @@ class Application:
             return await self._restore_version(params)
 
     async def _restore_version(self, params: dict[str, Any]) -> dict[str, Any]:
-        name, scope, version = str(required(params, "name")), str(required(params, "scope")), int(required(params, "version"))
+        try:
+            version = int(required(params, "version"))
+        except (TypeError, ValueError) as exc:
+            raise RpcFault(-32602, "version must be an integer") from exc
+        name, scope = str(required(params, "name")), str(required(params, "scope"))
         row = await self.db.fetchone(
             "SELECT data_json FROM skill_versions WHERE name=? AND scope=? AND version=?",
             (name, scope, version),

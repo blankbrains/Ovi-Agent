@@ -359,6 +359,23 @@ async def test_data_is_created_only_under_new_namespace(app, tmp_path):
     assert not (tmp_path / ".vesta").exists()
 
 
+async def test_invalid_parameters_map_to_rpc_errors(app):
+    # 非法 cron / interval / 版本号统一映射成 -32602，而不是让原始异常冒成内部错误。
+    with pytest.raises(RpcFault) as cron_error:
+        await app.automation_create({"title": "bad", "prompt": "p", "kind": "cron", "cron_expr": "not a cron", "timezone": "UTC"})
+    assert cron_error.value.code == -32602
+    with pytest.raises(RpcFault) as interval_error:
+        await app.automation_create({"title": "bad", "prompt": "p", "kind": "interval", "interval_seconds": "abc"})
+    assert interval_error.value.code == -32602
+    with pytest.raises(RpcFault) as version_error:
+        await app.skill_restore({"name": "n", "scope": "project", "version": "abc"})
+    assert version_error.value.code == -32602
+    # 非法 limit 回退默认值，接口照常返回。
+    assert (await app.conversation_list({"limit": "abc"}))["conversations"] == []
+    assert (await app.run_list({"limit": "abc"}))["runs"] == []
+    assert (await app.artifact_list({"limit": "abc"}))["artifacts"] == []
+
+
 async def test_automation_lifecycle(app):
     item = (await app.automation_create({"title": "Daily", "prompt": "Summarize", "kind": "interval", "interval_seconds": 3600}))["automation"]
     assert item["status"] == "active"
