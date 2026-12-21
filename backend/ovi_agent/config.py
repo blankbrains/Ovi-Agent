@@ -58,6 +58,20 @@ class Settings:
     run_hard_model_calls: int = int(os.getenv("OVI_AGENT_RUN_HARD_MODEL_CALLS", "24"))
 
     @property
+    def allowed_hosts(self) -> tuple[str, ...]:
+        """HTTP Host 白名单：由 ALLOWED_ORIGINS 的 host 部分推导，另含本机回环地址。"""
+        hosts = {"localhost", "127.0.0.1"}
+        for origin in self.allowed_origins:
+            host = origin.split("://", 1)[-1].split("/", 1)[0]
+            if host.startswith("["):
+                host = host.split("]", 1)[0] + "]"
+            elif ":" in host:
+                host = host.split(":", 1)[0]
+            if host:
+                hosts.add(host.lower())
+        return tuple(sorted(hosts))
+
+    @property
     def database(self) -> Path:
         return self.data_dir / "ovi-agent.db"
 

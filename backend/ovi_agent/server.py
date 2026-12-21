@@ -71,7 +71,10 @@ def create_app(application: Application | None = None) -> FastAPI:
     app = FastAPI(title="Ovi-Agent Host", version=__version__, lifespan=lifespan)
     app.state.application, app.state.hub = application, hub
     if application.settings.web_dir:
-        app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+        app.add_middleware(
+            TrustedHostMiddleware,
+            allowed_hosts=list(application.settings.allowed_hosts),
+        )
 
     @app.get("/health")
     async def health() -> dict[str, Any]:
