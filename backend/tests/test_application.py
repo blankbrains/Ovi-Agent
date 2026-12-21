@@ -407,6 +407,30 @@ async def test_approval_is_single_use(app):
     assert error.value.code == -32001
 
 
+async def test_cancelled_run_leaves_no_pending_approval(app):
+    conversation = (await app.conversation_create({}))["conversation"]
+    run = await app._new_run(conversation["id"], "Run a command", "normal")
+    task = asyncio.create_task(app._execute_run(run))
+    app.running[run["id"]] = task
+    waiter = asyncio.create_task(app._request_approval(run["id"], "call-1", {"command": "echo hi", "tool_name": "shell"}, "test"))
+    for _ in range(50):
+        if (await app.approval_list({"status": "pending"}))["approvals"]:
+            break
+        await asyncio.sleep(0.01)
+    assert (await app.approval_list({"status": "pending"}))["approvals"]
+    task.cancel()
+    try:
+        await task
+    except (asyncio.CancelledError, RpcFault):
+        pass
+    waiter.cancel()
+    try:
+        await waiter
+    except asyncio.CancelledError:
+        pass
+    assert (await app.approval_list({"status": "pending"}))["approvals"] == []
+
+
 async def test_skill_and_mcp_management(app):
     skill = (
         await app.skill_install(

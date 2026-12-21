@@ -1101,6 +1101,8 @@ class Application:
         except asyncio.CancelledError:
             run.update(status="cancelled", updated_at=now(), completed_at=now(), stop_reason="cancelled")
             await self._save_run(run)
+            # 取消运行时可能正卡在审批等待，遗留的 pending 审批要一并作废。
+            await self._cancel_run_approvals(run["id"])
             raise
         except Exception as exc:
             stop_reason = exc.stop_reason if isinstance(exc, RuntimePolicyError) else "error"
@@ -1342,6 +1344,8 @@ class Application:
                 await task
             except (asyncio.CancelledError, RpcFault):
                 pass
+        # 运行被取消后，其待审批记录不应继续挂在审批列表里。
+        await self._cancel_run_approvals(rid)
         return await self.run_get({"run_id": rid})
 
     async def run_interrupt(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -1477,6 +1481,16 @@ class Application:
             (dumps(approval), "cancelled", approval_id),
         )
         await self.broadcast("approval.resolved", approval)
+
+    async def _cancel_run_approvals(self, run_id: str) -> None:
+        """取消该 Run 仍处于 pending 的审批，避免界面残留无法处理的审批卡片。"""
+        rows = await self.db.fetchall(
+            "SELECT data_json FROM approvals WHERE status='pending'"
+        )
+        for row in rows:
+            approval = loads(row["data_json"], {})
+            if approval.get("run_id") == run_id:
+                await self._cancel_approval(str(approval.get("id")))
 
     async def approval_list(self, params: dict[str, Any]) -> dict[str, Any]:
         status = params.get("status")

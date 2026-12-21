@@ -1974,7 +1974,7 @@ def build_beginner_rpc() -> str:
 
 def build_beginner_tests() -> str:
     W, H = 1520, 700
-    b: list[str] = header(W, "测试地图 · 94 个 pytest 用例分布")
+    b: list[str] = header(W, "测试地图 · 96 个 pytest 用例分布")
 
     ya = 56
     rows_a = rows(ya + TOP, 4, 42, 8)
@@ -1990,7 +1990,7 @@ def build_beginner_tests() -> str:
     for i, (t, s) in enumerate(core):
         b.append(card(48, rows_a[i], 720, 42, t, s, "blue", 13.2, 10.6))
 
-    b.append(container(816, ya, 656, ha, "B", "RPC 与端到端（test_application 23 个）", "teal",
+    b.append(container(816, ya, 656, ha, "B", "RPC 与端到端（test_application 24 个）", "teal",
                        subtitle="70 个方法契约、审批流、恢复、自动化、用量"))
     rpc = [
         ("契约", "test_rpc_contract_contains_expected_methods（70 个）"),
@@ -2021,14 +2021,14 @@ def build_beginner_tests() -> str:
     web = [
         ("test_benchmark 11", "SWE-bench / FeatureBench 批量推理与容器"),
         ("test_network_tools 4 + test_mcp 1", "SSRF 校验 / 重定向复检 + MCP stdio 子进程"),
-        ("test_server 3 + test_skill_auto 2", "静态资源 / Origin 校验 + 重复成功轨迹→Skill 候选"),
+        ("test_server 4 + test_skill_auto 2", "静态资源 / Origin 与 Host 校验 + 重复成功轨迹→Skill 候选"),
         ("test_model_usage 2", "缓存字段解析 / Anthropic 缓存计入 input"),
     ]
     for i, (t, s) in enumerate(web):
         b.append(card(836, rows_b[i], 616, 42, t, s, "amber", 13.2, 10.6))
 
     ny = yb + hb + 30
-    b.append(note_line(760, ny, "运行：cd backend && python -m pytest（94 个用例：93 passed / 1 skipped）；每修一个 bug 都先补一个会失败的测试，再修到通过",
+    b.append(note_line(760, ny, "运行：cd backend && python -m pytest（96 个用例：95 passed / 1 skipped）；每修一个 bug 都先补一个会失败的测试，再修到通过",
                        colour="#64748B", size=12.5))
     return svg_doc(W, H, b)
 

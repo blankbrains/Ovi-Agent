@@ -112,6 +112,9 @@ CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applie
 """
 
 SCHEMA_VERSION = 6
+# 多个协程/后台任务同时写库时，等待写锁而不是立刻抛 "database is locked"。
+BUSY_TIMEOUT_MS = 15000
+BUSY_TIMEOUT_SECONDS = BUSY_TIMEOUT_MS / 1000
 
 
 class Database:
@@ -146,9 +149,10 @@ class Database:
 
     @asynccontextmanager
     async def connect(self) -> AsyncIterator[aiosqlite.Connection]:
-        db = await aiosqlite.connect(self.path)
+        db = await aiosqlite.connect(self.path, timeout=BUSY_TIMEOUT_SECONDS)
         db.row_factory = aiosqlite.Row
         await db.execute("PRAGMA foreign_keys=ON")
+        await db.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         try:
             yield db
         finally:

@@ -46,3 +46,12 @@ def test_web_bundle_and_origin_guard(tmp_path):
         with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect("/rpc", headers={"host": "localhost:8765", "origin": "https://untrusted.example"}):
                 pass
+
+def test_allowed_hosts_are_derived_from_origins():
+    settings = Settings(
+        data_dir=__import__("pathlib").Path("/tmp/x"),
+        workspace_dir=__import__("pathlib").Path("/tmp/y"),
+        allowed_origins=("http://172.19.138.78:8765", "http://localhost:8765"),
+    )
+    hosts = set(settings.allowed_hosts)
+    assert {"172.19.138.78", "localhost", "127.0.0.1"} <= hosts
