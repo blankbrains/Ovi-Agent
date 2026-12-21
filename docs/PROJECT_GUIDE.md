@@ -127,7 +127,7 @@
 - **Python Host**（`backend/ovi_agent/`，FastAPI + uvicorn）：执行进程，通过 **WebSocket + JSON-RPC 2.0** 暴露 **70 个方法**，负责 Agent 执行循环、审批、检查点、上下文治理、记忆、工具执行与 MCP。
 - **SQLite 数据库**（`backend/.ovi-agent/ovi-agent.db`）：保存会话、消息、Run、事件、记忆、审批、技能，是系统唯一的事实来源。
 
-它补齐模型之外的能力：**工具调用**（读文件、写文件、执行命令、联网搜索）、**长任务执行**（多轮循环、中断后可恢复）、**操作安全**（敏感操作先审批、路径沙箱、环境变量白名单）、**经验复用**（重复成功的做法整理为 Skill）。这些能力的共同前提是：模型只负责提议，是否执行由 Host 决定。
+它提供模型之外的能力：**工具调用**（读文件、写文件、执行命令、联网搜索）、**长任务执行**（多轮循环、中断后可恢复）、**操作安全**（敏感操作先审批、路径沙箱、环境变量白名单）、**经验复用**（重复成功的做法整理为 Skill）。这些能力的共同前提是：模型只负责提议，是否执行由 Host 决定。
 
 ![Ovi-Agent 整体架构](diagrams/architecture-overview.svg)
 
@@ -201,7 +201,7 @@
 
 ### 2.1 Agent 与 Harness 的区别
 
-- **Agent**：能调用大模型、能根据模型返回决定下一步做什么的程序。
+- **Agent**：调用大模型并根据模型返回决定下一步操作的程序。
 - **Harness**（挽具/套件）：套在模型外面的那一整套工程设施——循环、上下文管理、工具执行、权限审批、状态保存、恢复、日志与评测。
 - **分工**：模型负责生成内容与工具调用提议，Harness 负责把提议安全、可靠、可恢复地变成行动。
 - **意义**：只调用一次 API 的脚本不构成 Harness。Harness 面向**长任务**：运行数十分钟、几十轮工具调用，中途失败可恢复，超出预算能停止，危险操作能被拦截。
@@ -211,7 +211,7 @@
 - **Function Calling / Tool Calling**：请求中声明可用工具及其参数格式，模型返回结构化调用，如 `{name: "read_file", arguments: {path: "README.md"}}`。模型只负责提议，执行由 Harness 完成。
 - **SSE（Server-Sent Events）**：服务器向客户端持续推送文本的 HTTP 技术。模型逐 token 生成，SSE 使前端可以边接收边展示，而不必等待完整响应。
 - **WebSocket**：浏览器与服务端之间的双向长连接。请求/响应与服务端主动推送（如审批结果）都通过该连接传输。
-- **JSON-RPC 2.0**：一种用 JSON 格式写「远程调用」的约定：请求 `{jsonrpc:"2.0", id, method, params}`，响应 `{jsonrpc:"2.0", id, result|error}`；没有 `id` 的叫做「通知」，用来广播事件。
+- **JSON-RPC 2.0**：一种用 JSON 格式写「远程调用」的约定：请求 `{jsonrpc:"2.0", id, method, params}`，响应 `{jsonrpc:"2.0", id, result|error}`；没有 `id` 的称为通知，用于广播事件。
 - **RPC（Remote Procedure Call）**：远程过程调用，即以本地函数调用的形式调用另一个进程中的函数。本项目中调用方是桌面端，被调用方是本机 127.0.0.1 上的 Host 进程。
 
 ### 2.3 上下文、Token、记忆、任务状态
@@ -262,7 +262,7 @@
 
 *图：普通 Run 的执行闭环（接收消息 → 预算 → 上下文 → 检查点 → 模型 → 工具 → 完成后处理；下方为防失控守卫）*
 
-以对话页输入「把 `src/A.java` 里的 `TODO` 注释改成正式说明，然后跑一下测试」为例：
+以对话页输入「把 `src/A.java` 里的 `TODO` 注释改成正式说明，并运行测试」为例：
 
 1. **前端发送**：桌面端调用 `conversation.send`，参数为 `{conversation_id, content, mode:"normal"}`。
 2. **写入消息**：Host 将该消息写入 `messages` 表（`role=user`）；若为会话第一条消息，用前 80 个字自动生成会话标题。
@@ -300,7 +300,7 @@
 ### 4.4 自动化与桌面操作分支
 
 - **自动化**：`automation.create` 支持 once/interval/cron（IANA 时区），后台循环每秒检查到期任务；认领使用 `BEGIN IMMEDIATE` 事务，以 `scheduled_for` 去重；服务重启时已运行的自动化 Run 标记 interrupted、尚未开始的 pending Run 恢复一次。自动化触发的 Run 与普通 Run 共用执行循环。
-- **桌面操作**：`computer_*` 工具先 `computer_observe` 获取 observation（截图 + 元素树），再基于元素引用点击/输入/滚动等；除 observe/open_app/focus_app 外必须携带最新 `observation_id`；电脑被文件锁租约独占，Session 校验防串台，坏情况由 `ComputerStagnationGuard` 停机。
+- **桌面操作**：`computer_*` 工具先 `computer_observe` 获取 observation（截图 + 元素树），再基于元素引用点击/输入/滚动等；除 observe/open_app/focus_app 外必须携带最新 `observation_id`；电脑被文件锁租约独占，Session 校验防止会话串用，异常情况由 `ComputerStagnationGuard` 停止运行。
 
 ![桌面操作：观察-行动循环与停滞守卫](diagrams/computer-flow.svg)
 
@@ -328,7 +328,7 @@
 
 *图：启动与配置：三步走、配置优先级与 8 个常用环境变量*
 
-**第 1 步：装依赖并跑测试**（本机需要 Python 3.11+、Node.js 20+、npm）
+**第 1 步：安装依赖并运行测试**（本机需要 Python 3.11+、Node.js 20+、npm）
 
 ```powershell
 cd backend
@@ -337,7 +337,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m pytest          # 94 个用例（93 passed / 1 skipped）
 ```
 
-**第 2 步：配模型**（环境变量或桌面端设置页，二选一；也可以在项目根目录 `.env` 里写）
+**第 2 步：配置模型**（环境变量或桌面端设置页，二选一；也可以在项目根目录 `.env` 里写）
 
 ```bash
 export OVI_AGENT_PROVIDER=qwen
@@ -423,7 +423,7 @@ backend/.ovi-agent/
 └── settings/                secrets.json 等设置
 ```
 
-工作区 `backend/workspace/` 是 Agent 唯一能读写的目录，所有路径都会经过 `SandboxSupervisor.resolve` 校验，不能逃出去。
+工作区 `backend/workspace/` 是 Agent 唯一能读写的目录，所有路径都会经过 `SandboxSupervisor.resolve` 校验，无法越出工作区。
 
 ## 六、系统架构
 
@@ -447,7 +447,7 @@ backend/.ovi-agent/
 
 ### 6.2 70 个 RPC 方法地图
 
-前端和 Host 之间只通过这 70 个方法对话。按功能分组：
+前端与 Host 之间只通过这 70 个方法通信，按功能分组如下：
 
 ![RPC 地图：70 个 JSON-RPC 方法按功能分组](diagrams/beginner-rpc.svg)
 
@@ -576,10 +576,10 @@ step=2  model_request    request_sha256=14c5...   (多了 tool 结果)
 
 **模型返回的 `tool_calls` 只是提议，Host 按顺序逐个执行**（同一轮多个调用不并行，以保证顺序一致）。每个调用产生：
 
-- `tool_call` 事件（模型要调用什么）
+- `tool_call` 事件（模型请求的调用）
 - `tool_result` 事件（执行结果）
 - `evidence` 证据（原文 + `content_sha256`）
-- 一条 `role=tool` 消息（`tool_call_id` 对应上，下一轮模型能看到）
+- 一条 `role=tool` 消息（带 `tool_call_id`，供下一轮模型匹配）
 
 `ModelClient` 支持三种协议，最终都归一成 `ModelReply(content, reasoning, tool_calls, usage)`：
 
@@ -627,7 +627,7 @@ async for line in response.aiter_lines():      # SSE：逐行读 "data: {...}"
 | 电脑停滞守卫 | 连续失败或画面指纹不变 3 次 | `computer_stagnation` 失败 |
 | 上下文上限 | 最终估算超 `max_input` | 抛 `ValueError` |
 
-三级预算和重复调用守卫都写在 `runtime_policy.py` 里，逻辑很短、可以直接读：
+三级预算与重复调用守卫实现在 `runtime_policy.py` 中，代码较短：
 
 ```python
 # backend/ovi_agent/runtime_policy.py · RunBudgetConfig / RunBudget.evaluate
@@ -780,14 +780,14 @@ return {"activated": [d["function"]["name"] for d in chosen],
 
 ### 5. 计划模式
 
-Plan 模式下只暴露 `PLAN_ALLOWED_TOOLS` 白名单工具（读文件、列目录、搜索、时间、历史/会话搜索、记忆/ Wiki 读、任务、证据、tool_catalog、`computer_observe`）；系统提示明确只调研不副作用，并要求创建一个 pending Task。`ToolExecutor.execute` 对白名单外的工具同样会拒绝。
+Plan 模式下只暴露 `PLAN_ALLOWED_TOOLS` 白名单工具（读文件、列目录、搜索、时间、历史/会话搜索、记忆/ Wiki 读、任务、证据、tool_catalog、`computer_observe`）；系统提示要求只做调研、不产生副作用，并创建一个 pending Task。`ToolExecutor.execute` 对白名单外的工具同样会拒绝。
 
 ### 6. 审批
 
 - **触发**：`write_file`、`shell`、`http_request` 的非 GET/HEAD、`publish_file` 不审批、`computer_*`（除 observe）、需人审的 MCP、持久化工具（memory_create/update/archive、core_memory_*、automation_create/pause/resume/cancel）。
 - **规则**：`permission_rules` 按工具名 + 完整参数 HMAC 匹配；作用域优先级 run > conversation > global，作用域内取最新；无规则则待审批。
 - **持久规则需要 OS 保护签名密钥**（macOS Keychain / Windows DPAPI），否则只允许 `once`。
-- **审批异步等待**：`approval_waiters` future 挂起，前端选择允许/拒绝（及作用域），`_resolve_approval` 写规则、唤醒 Run；等待期间 Host 广播 `approval.required/resolved`，桌面端可弹独立置顶审批窗。
+- **审批异步等待**：`approval_waiters` future 挂起，前端选择允许/拒绝（及作用域），`_resolve_approval` 写规则、唤醒 Run；等待期间 Host 广播 `approval.required/resolved`，桌面端可弹出独立置顶审批窗口。
 
 **对应代码（三步：规则判定 → 等待用户决定 → 写回规则并唤醒 Run）**：
 
@@ -903,7 +903,7 @@ return ProcessLaunch(command, working, self.clean_environment(env), profile_path
 
 ### 8. MCP 和电脑操作
 
-MCP 子进程走同一沙箱校验；`McpManager` 维护每进程单一 in-flight 请求、读取循环、`notifications/tools/list_changed` 刷新、调用失败时重启但**不重发调用**并明确告知结果不确定。电脑操作用 Swift helper 子进程 + stdin/stdout JSON，文件锁租约 + session_id + observation_id 校验。
+MCP 子进程经过同一套沙箱校验；`McpManager` 维护每进程单一 in-flight 请求、读取循环、`notifications/tools/list_changed` 刷新、调用失败时重启但**不重发调用**并明确告知结果不确定。电脑操作用 Swift helper 子进程 + stdin/stdout JSON，文件锁租约 + session_id + observation_id 校验。
 
 ### 9. 检查点与恢复
 
@@ -1235,7 +1235,7 @@ Task 结构含 `goal / constraints / success_criteria / steps / key_facts / stat
 ### 11.1 Agent 范式：模型提议、Host 决策
 
 - 模型输出「消息 + 工具调用」；Host 决定工具是否可见、是否激活、是否审批、是否允许执行，以及结果是否回传。
-- 结果决定下一步，形成闭环；模型不能直接访问文件系统/网络/桌面，一切经 Host 边界。
+- 执行结果决定下一步操作；模型不能直接访问文件系统、网络或桌面，均经由 Host 边界。
 
 **设计原因**：模型可能受到提示词注入，可能调用不存在的工具或尝试删除文件。决策权放在 Host 侧，模型无法绕过。
 
@@ -1254,8 +1254,8 @@ Task 结构含 `goal / constraints / success_criteria / steps / key_facts / stat
 
 ### 11.4 两道关口：计划确认与工具审批
 
-- **计划确认**：用户 `task.plan_accept/reject` 对计划确认或退回；pending 任务只能决策一次。管「做不做」。
-- **工具审批**：运行期的敏感工具每次或按持久规则审批；即使计划被接受，执行工具时仍要审批。管「这一步能不能做」。
+- **计划确认**：用户 `task.plan_accept/reject` 对计划确认或退回；pending 任务只能决策一次，决定是否执行该计划。
+- **工具审批**：运行期的敏感工具每次或按持久规则审批；即使计划被接受，执行工具时仍要审批，决定该次调用是否放行。
 
 ### 11.5 实现边界与演进
 
@@ -1425,7 +1425,7 @@ rec = await app.call("run.recover", {"run_id": rid})  # 新 Run，recovered_from
 
 *图：RSI 评估引擎：三档执行引擎、数据集重建与评测流水线*
 
-**流程**：RSI 对 Skill 做类似临床试验的评测——先在真实任务数据集上让旧版与新版各跑一遍（A/B），用统计检验判断新版是否确实更好而非偶然；再用未参与调优的留出集验证；最后人工复核后才允许发布，任一步不通过即回滚。
+**流程**：RSI 对 Skill 的评测分阶段进行——先在真实任务数据集上对比旧版与新版（A/B），用统计检验判断新版是否显著优于旧版；再用未参与调优的留出集验证；最后经人工复核才允许发布，任一步不通过即回滚。
 
 **对应代码 1：单点锚点编辑（`skill_rsi.py`）**。每轮只允许一处 `find → replace`，锚点必须唯一，改动有长度上限，改完重新校验：
 
@@ -1481,7 +1481,7 @@ def release_checks(report: dict) -> list[str]:
     return list(dict.fromkeys(reasons))
 ```
 
-**对应代码 3：最终人工复核（`skill_rsi.py`）**。发布前把「实验可复核、五项检查齐全、`winner_hash` 一致、当前版本未变、候选仍合格」全部重新校验一遍：
+**对应代码 3：最终人工复核（`skill_rsi.py`）**。发布前重新校验以下条件：实验可复核、五项检查齐全、`winner_hash` 一致、当前版本未变、候选仍合格：
 
 ```python
 # backend/ovi_agent/skill_rsi.py · SkillRSI.review
@@ -1652,7 +1652,7 @@ for row in rows:
 
 ## 十七、项目面经
 
-> 本项目为新项目，以下为基于代码实践的问答。
+> 以下问答基于本仓库代码与实测结果整理。
 
 **Q1：这个项目和「框架」有什么区别？**
 A：框架提供抽象 DSL，很多关键可靠性逻辑被黑盒封装；本项目提供的是模型之外的一套机制——核心是长任务可靠性（检查点、预算、审批、沙箱、上下文压缩）与知识治理（候选审核、RSI），所有环节可控、可测、可审计。
@@ -1678,7 +1678,7 @@ A：审批决定是否允许某次操作（含作用域与完整参数 HMAC 绑�
 **Q8：如何防止 Agent 被 Prompt Injection 影响？**
 A：外部内容视为数据；自动扫描只预标记；记忆/Wiki/Skill 必须人工审核 5 项；来源必须可验证；隔离即不进入上下文；评测模式禁用网络/搜索类工具。
 
-**Q9：Skill 自进化如何避免越改越差？**
+**Q9：Skill 自进化如何避免效果退化？**
 A：只允许单点编辑（锚点唯一）；dev 集上 A/B；在冻结后再测回归集和留出集；发布门槛包括 ≥8 个留出任务、重复 ≥2、bootstrap 95% 区间下界 >0、符号检验、token/调用增幅上限、家族不退化和不劣于无 Skill；再做消融与 Shapley 归因；人工复核加 winner 哈希一致性；可回滚。留出样本此前暴露过会拒绝使用。
 
 **Q10：自动化如何保证不重复触发？**
@@ -1688,7 +1688,7 @@ A：认领 occurrence 在单个 `BEGIN IMMEDIATE` 事务中检查 `automation_oc
 A：active 上限 50；维护模型从按保留分数排序的候选里选择归档/延后，最多归档超出数量；无模型时记录 deferred 不擅自处理；归档可恢复。
 
 **Q12：评测模式有什么特殊处理？**
-A：`OVI_AGENT_BENCHMARK_CONTAINER` 只在 worker 进程中生效；工具锁定为 `read_file/list_files/write_file/shell` 四个本地仓库工具，禁止搜索等工具，避免找答案；每题一次性 Docker 容器并挂载只读后端目录。
+A：`OVI_AGENT_BENCHMARK_CONTAINER` 只在 worker 进程中生效；工具锁定为 `read_file/list_files/write_file/shell` 四个本地仓库工具，禁止搜索等工具，防止从外部获取答案；每题一次性 Docker 容器并挂载只读后端目录。
 
 **Q13：前后端的通信方式？**
 A：WebSocket 上 JSON-RPC 2.0；前端 `rpc.ts` 维护请求 ID 与 pending、超时（长任务 30 分钟）、重连后拒绝旧请求；Host 通过 Hub 广播事件，前端按事件类型失效 React Query 缓存；流式 token 走 `assistant_delta`/`reasoning_delta`。
